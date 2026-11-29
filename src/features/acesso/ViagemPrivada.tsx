@@ -5,6 +5,7 @@ import { Marca } from "../../app/Marca";
 import { Perfil } from "./Perfil";
 import { db, type Pessoa, type Viagem } from "./client";
 import { Entrada } from "./Entrada";
+import { CarregamentoOhana } from "./CarregamentoOhana";
 import { Ranking } from "../jogos/Ranking";
 import { MinhaCor } from "../album/MinhaCor";
 import { Avisos } from "../album/Avisos";
@@ -46,7 +47,7 @@ export function ViagemPrivada() {
         {identidade && <Avisos key={identidade} id={identidade} />}
       </div>
       {identidade === undefined ? (
-        <main>Carregando…</main>
+        <main><CarregamentoOhana /></main>
       ) : identidade && sorteio === identidade ? (
         <RoletaCor continuar={continuar} />
       ) : identidade ? (
@@ -140,7 +141,7 @@ function Area({ id }: { id: string }) {
             <button onClick={reload}>Tentar novamente</button>
           </p>
         ) : !viagem ? (
-          <p>Carregando viagem…</p>
+          <CarregamentoOhana />
         ) : path === "/perfil" && eu ? (
           <Perfil pessoa={eu} reload={reload} abrirGuia={() => setGuia(true)} />
         ) : path === "/configurar" && eu?.vaga === 1 ? (
@@ -148,7 +149,7 @@ function Area({ id }: { id: string }) {
         ) : (
           <>
             {path === "/agenda" || path === "/" ? (
-              <Suspense fallback={<p>Carregando agenda…</p>}><Agenda viagem={viagem} admin={eu?.vaga === 1} /></Suspense>
+              <Suspense fallback={<CarregamentoOhana />}><Agenda viagem={viagem} admin={eu?.vaga === 1} /></Suspense>
             ) : path === "/ranking" ? (
               <Ranking pessoas={pessoas} eu={eu} fuso={viagem.fuso} />
             ) : path === "/album" ? (

@@ -7,6 +7,7 @@ import {
 } from "react";
 import { Temporal } from "@js-temporal/polyfill";
 import { Clock3, MapPin } from "lucide-react";
+import { CarregamentoOhana } from "../acesso/CarregamentoOhana";
 import { db, type Viagem } from "../acesso/client";
 
 type Atividade = {
@@ -118,7 +119,7 @@ export function Agenda({ viagem, admin }: { viagem: Viagem; admin: boolean }) {
           <button onClick={reload}>Tentar novamente</button>
         </p>
       ) : !loaded ? (
-        <p>Carregando atividades…</p>
+        <CarregamentoOhana />
       ) : (
         <>
           {proxima && (

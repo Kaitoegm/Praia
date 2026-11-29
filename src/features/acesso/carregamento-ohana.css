@@ -1,0 +1,53 @@
+.carregamento-ohana {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, #fff7e8 0%, #f8edda 66%, #e4efdf 100%);
+}
+
+.carregamento-ohana__ondas {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(54vw, 44dvh, 13rem);
+  aspect-ratio: 1;
+}
+
+.carregamento-ohana__ondas i {
+  position: absolute;
+  inset: 4%;
+  border: 3px solid #438e8b;
+  border-inline-start-color: transparent;
+  border-radius: 47% 53% 44% 56% / 56% 44% 56% 44%;
+  animation: ohana-onda-orbital 2.8s linear infinite;
+}
+
+.carregamento-ohana__ondas i:nth-child(2) {
+  inset: 10%;
+  border-color: #72bdb6 #72bdb6 transparent;
+  animation-duration: 2.1s;
+  animation-direction: reverse;
+}
+
+.carregamento-ohana__ondas i:nth-child(3) {
+  inset: 0;
+  border-color: transparent #96c9c1 #96c9c1;
+  animation-duration: 3.6s;
+}
+
+.carregamento-ohana__ondas .marca-ohana img {
+  display: block;
+  width: clamp(3rem, 22vw, 6rem);
+  max-width: 100%;
+  height: auto;
+}
+
+@keyframes ohana-onda-orbital {
+  to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carregamento-ohana__ondas i { animation: none; }
+}
