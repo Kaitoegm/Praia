@@ -123,6 +123,20 @@ export async function fotos(req, res) {
         .eq("usuario_id", autor_id)
         .single();
       if (p.error) throw falha(403, "Acesso indisponível.");
+      if (url.searchParams.get("acao") === "capitulos-familia") {
+        const { data, error } = await db.from("atribuicoes_cor")
+          .select("vaga,cores!inner(nome,amostra),participantes!inner(nome)")
+          .eq("viagem_id", p.data.viagem_id)
+          .not("revelada_em", "is", null)
+          .order("cor_id");
+        if (error) throw error;
+        return enviar(200, data.map(capitulo => ({
+          vaga: capitulo.vaga,
+          cor: capitulo.cores.nome,
+          amostra: capitulo.cores.amostra,
+          nome: capitulo.participantes.nome,
+        })));
+      }
       if (url.searchParams.get("acao") === "miniaturas-avisos") {
         const ids = [...new Set((url.searchParams.get("ids") ?? "").split(",").map(Number))];
         if (ids.length > 50 || ids.some(id => !Number.isSafeInteger(id) || id < 1))

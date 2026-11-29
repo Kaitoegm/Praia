@@ -10,6 +10,11 @@ test("as nove molduras do marinho conservam a página e o formato", async ({ pag
     await page.addInitScript(({key, session})=>localStorage.setItem(key, JSON.stringify(session)),{key:f.storageKey,session:f.org.session});
     await page.route("**/rpc/missao_album", r=>r.fulfill({json:{cor:{nome:"Azul-marinho",amostra:"#193954"}}}));
     await page.route("**/api/fotos", r=>r.fulfill({json:Array.from({length:9},(_,i)=>({vaga:1,posicao:i+1,versao:0,mini:null,foto:null}))}));
+    const paleta = await f.admin.from("cores").select("id,nome,amostra").order("id");
+    expect(paleta.error).toBeNull();
+    await page.route("**/api/fotos?acao=capitulos-familia", route => route.fulfill({
+      json: paleta.data!.map(({ id, nome, amostra }) => ({ cor: nome, amostra, vaga: id, nome: "Viajante " + id })),
+    }));
     await page.goto("http://127.0.0.1:4174/album");
     await expect(page.locator(".marinho-folha").first().getByRole("button")).toHaveCount(4);
     await expect(page.locator(".marinho-folha").last().locator("button")).toHaveCount(5);
@@ -113,4 +118,43 @@ test("as nove molduras do marinho conservam a página e o formato", async ({ pag
       }
     }
   } finally {await f.limpar();}
+});
+
+test("álbum da família ganha capítulos após o sorteio sem perder a folha aberta", async ({ page }) => {
+  const f = await prepararJogos();
+  try {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.clock.install();
+    await page.addInitScript(({ key, session }) => localStorage.setItem(key, JSON.stringify(session)),
+      { key: f.storageKey, session: f.org.session });
+
+    const { data: atribuidas, error } = await f.admin.from("atribuicoes_cor")
+      .select("cor_id").eq("viagem_id", f.viagem);
+    expect(error).toBeNull();
+    const paleta = await f.admin.from("cores").select("id,nome").order("id");
+    expect(paleta.error).toBeNull();
+    const livre = paleta.data!.find(cor => !atribuidas!.some(a => a.cor_id === cor.id))!;
+    const { error: reserva } = await f.admin.from("atribuicoes_cor")
+      .insert({ viagem_id: f.viagem, vaga: 3, cor_id: livre.id });
+    expect(reserva).toBeNull();
+
+    await page.goto("http://127.0.0.1:4174/album?familia=1");
+    const capitulos = page.getByLabel("Capítulo");
+    await expect(capitulos.locator("option")).toHaveCount(2);
+    await expect(capitulos.locator("option").filter({ hasText: livre.nome })).toHaveCount(0);
+    await capitulos.selectOption("1");
+    await page.getByRole("button", { name: "Próxima página" }).click();
+    await expect(page.getByText("Página 4 de 4")).toBeVisible();
+    const corAberta = await page.locator(".identidade-capitulo h1").innerText();
+
+    await f.completarPerfil(3);
+    await page.clock.fastForward(15000);
+    await expect(capitulos.locator("option")).toHaveCount(3);
+    await expect(capitulos.locator("option").filter({ hasText: " · Caio" })).toHaveCount(1);
+    await expect(page.locator(".identidade-capitulo h1")).toHaveText(corAberta);
+    await expect(page.locator(".marinho-controles span")).toHaveText(/Página [46] de 6/);
+  } finally {
+    await f.limpar();
+  }
 });

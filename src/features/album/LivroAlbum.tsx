@@ -1,7 +1,7 @@
 import { useEffect, type RefObject } from "react";
 import { Camera, ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 import { useVirada } from "./useVirada";
-import { arteDaCor, cores } from "./cores";
+import { arteDaCor } from "./cores";
 import type { Pessoa } from "../acesso/client";
 import type { VagaFoto } from "./fotos";
 
@@ -34,7 +34,9 @@ function ajustarArte(arte: ReturnType<typeof arteDaCor>, lado: number) {
     bordas: `${100*bordaY}% ${100*bordaX}%` };
 }
 
-export function LivroAlbum({ fotos, abrir, familia, memoria, donos, pessoas, corPessoal, recemPublicada }: {
+export type CapituloFamilia = { vaga: number; cor: string; amostra: string; nome: string };
+
+export function LivroAlbum({ fotos, abrir, familia, memoria, capitulos, pessoas, corPessoal, recemPublicada }: {
   corPessoal: string;
   recemPublicada?: number;
   fotos: VagaFoto[];
@@ -42,10 +44,10 @@ export function LivroAlbum({ fotos, abrir, familia, memoria, donos, pessoas, cor
   familia: boolean;
   memoria: RefObject<number>;
   pessoas: Pessoa[];
-  donos?: { nome: string; cor: string }[];
+  capitulos: CapituloFamilia[];
 }) {
   const sentidoAvanco = familia ? -1 : 1;
-  const total = familia ? cores.length * 2 : 2;
+  const total = familia ? capitulos.length * 2 : 2;
   const { livro, folha, sombra, pagina, virar, irPara, eventos } = useVirada(memoria, total, sentidoAvanco);
   useEffect(() => {
     // As vizinhas já estão montadas. Antecipe a decodificação antes do próximo gesto.
@@ -53,34 +55,32 @@ export function LivroAlbum({ fotos, abrir, familia, memoria, donos, pessoas, cor
     vizinhas?.forEach(img => { void img.decode().catch(() => {}); });
   }, [livro, pagina, fotos]);
   const capitulo = Math.floor((pagina - 1) / 2);
-  const [corAtual, tinta] = familia ? cores[capitulo] : [corPessoal, ""];
-  const dono = donos?.find(d => d.cor === corAtual);
-  const responsavel = pessoas.find(p => p.nome === dono?.nome)
-    ?? pessoas.find(p => p.vaga === fotos.find(f => f.cor === corAtual)?.vaga);
-  const nome = responsavel?.nome ?? dono?.nome;
+  const selecionado = familia ? capitulos[capitulo] : undefined;
+  const corAtual = selecionado?.cor ?? corPessoal;
+  const responsavel = pessoas.find(p => p.vaga === selecionado?.vaga);
+  const nome = selecionado?.nome;
   return <section className="livro-album" aria-label={familia ? "Livro da família" : `Álbum ${corPessoal}`}>
     {familia && <div className="ficha-capitulo">
       {responsavel?.avatar
         ? <img className="retrato-capitulo" src={responsavel.avatar} alt={`Foto de ${nome}`} width="38" height="38"/>
         : <span aria-hidden="true" className="retrato-capitulo inicial-capitulo">{nome?.slice(0,1) || "–"}</span>}
       <div className="identidade-capitulo">
-        <h1><i aria-hidden="true" style={{backgroundColor:tinta}}/>{corAtual}</h1>
-        <span>{nome ?? "Aguardando sorteio"}</span>
+        <h1><i aria-hidden="true" style={{backgroundColor:selecionado?.amostra}}/>{corAtual}</h1>
+        <span>{nome}</span>
       </div>
       <span className="total-capitulo">{fotos.filter(f=>f.cor===corAtual && f.foto).length}/9 fotos</span>
       <ChevronDown size={18} aria-hidden="true" />
       <select aria-label="Capítulo" value={capitulo} onChange={e => irPara(Number(e.target.value)*2+1)}>
-        {cores.map(([cor],i) => {
-          const autor = donos?.find(c => c.cor === cor);
-          return <option key={cor} value={i}>{cor}{autor ? " · " + autor.nome : ""}</option>;
-        })}
+        {capitulos.map(({ cor, nome }, i) => (
+          <option key={cor} value={i}>{cor} · {nome}</option>
+        ))}
       </select>
     </div>}
     <div className="palco-album">
     <div className="marinho-livro" ref={livro} {...eventos}>
       {[pagina-1,pagina,pagina+1].filter(n=>n>=1 && n<=total).map(n => {
         const lado = n % 2 === 1 ? 1 : 2;
-        const cor = familia ? cores[Math.floor((n-1)/2)][0] : corPessoal;
+        const cor = familia ? capitulos[Math.floor((n-1)/2)].cor : corPessoal;
         const arte = arteDaCor(cor);
         const largura = arte.larguras[lado-1];
         const ajuste = ajustarArte(arte, lado);

@@ -1,6 +1,6 @@
 import { UserRound } from "lucide-react";
-import { arteDaCor, cores } from "./cores";
-import { LivroAlbum } from "./LivroAlbum";
+import { arteDaCor } from "./cores";
+import { LivroAlbum, type CapituloFamilia } from "./LivroAlbum";
 import { flushSync } from "react-dom";
 import { chavesDosRascunhos } from "./rascunhos";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -20,12 +20,6 @@ const EnviarFoto = lazy(() => import("./EnviarFoto").then(m => ({default:m.Envia
 type Missao = {
   cor: null | { nome: string; amostra: string; sugestao: string };
   vagas: { posicao: number; confirmada: boolean }[];
-  colecoes: {
-    nome: string;
-    cor: string;
-    amostra: string;
-    quantidade: number;
-  }[];
 };
 export function MinhaCor({
   usuario,
@@ -48,6 +42,17 @@ export function MinhaCor({
   const seq = useRef(0);
   const paginaPessoal = useRef(1);
   const paginaFamilia = useRef(1);
+  const [capitulos, setCapitulos] = useState<CapituloFamilia[]>([]);
+  const capitulosAtuais = useRef<CapituloFamilia[]>([]);
+  const atualizarCapitulos = useCallback((novos: CapituloFamilia[]) => {
+    const antigos = capitulosAtuais.current;
+    const pagina = paginaFamilia.current;
+    const corAberta = antigos[Math.floor((pagina - 1) / 2)]?.cor;
+    const indice = novos.findIndex(c => c.cor === corAberta);
+    paginaFamilia.current = indice < 0 ? 1 : indice * 2 + ((pagina - 1) % 2) + 1;
+    capitulosAtuais.current = novos;
+    setCapitulos(novos);
+  }, []);
   const [recadoAviso, setRecadoAviso] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [recadoSalvar, setRecadoSalvar] = useState("");
@@ -60,24 +65,20 @@ export function MinhaCor({
     const n = ++seq.current;
     try {
       if (familia) {
-        const [grupo, inicial] = await Promise.all([
+        const [grupo, novosCapitulos] = await Promise.all([
           apiFotos<VagaFoto[]>("?colecao=familia"),
-          db.rpc("missao_album"),
+          apiFotos<CapituloFamilia[]>("?acao=capitulos-familia"),
         ]);
         if (seq.current !== n) return;
-        if (inicial?.data) {
-          setMissao(inicial.data);
-
-        }
+        atualizarCapitulos(novosCapitulos);
         if (fotoDoAviso.current) {
           const alvo = grupo.find(f => f.vaga + "-" + f.posicao === fotoDoAviso.current);
           const [vaga, posicao] = fotoDoAviso.current.split("-").map(Number);
-          const dono = pessoas.find(p => p.vaga === vaga);
-          const cor = alvo?.cor ?? inicial.data?.colecoes?.find((c: Missao["colecoes"][number]) => c.nome === dono?.nome)?.cor;
-          const capitulo = cores.findIndex(([nome]) => nome === cor);
+          const capitulo = novosCapitulos.findIndex(c => c.vaga === vaga);
+          const cor = novosCapitulos[capitulo]?.cor;
           const moldura = cor && arteDaCor(cor)?.quadros[posicao - 1];
           if (capitulo >= 0 && moldura) paginaFamilia.current = capitulo * 2 + moldura.pagina;
-          if (alvo?.foto) setAberta(fotoDoAviso.current);
+          if (capitulo >= 0 && alvo?.foto) setAberta(fotoDoAviso.current);
           else setRecadoAviso("Esta foto foi removida do álbum.");
           fotoDoAviso.current = null;
         }
@@ -100,7 +101,27 @@ export function MinhaCor({
     } catch {
       if (seq.current === n) setErro("Não foi possível carregar as fotos. Tente atualizar.");
     }
-  }, [usuario, familia, pessoas]);
+  }, [usuario, familia, atualizarCapitulos]);
+  useEffect(() => {
+    if (!familia || !familiaCarregada) return;
+    let ativo = true;
+    let consultando = false;
+    const timer = window.setInterval(async () => {
+      if (document.hidden || consultando) return;
+      consultando = true;
+      const versao = seq.current;
+      try {
+        const novos = await apiFotos<CapituloFamilia[]>("?acao=capitulos-familia");
+        if (ativo && versao === seq.current &&
+          JSON.stringify(novos) !== JSON.stringify(capitulosAtuais.current)) atualizarCapitulos(novos);
+      } catch {
+        // A próxima consulta tenta de novo sem apagar o capítulo aberto.
+      } finally {
+        consultando = false;
+      }
+    }, 15000);
+    return () => { ativo = false; window.clearInterval(timer); };
+  }, [familia, familiaCarregada, atualizarCapitulos]);
   useEffect(() => {
     void carregar();
     const atualizar = () => {
@@ -205,13 +226,13 @@ export function MinhaCor({
                   {fotos.filter(v => v.foto).length} de 9 fotos enviadas
                 </small>
               </header>}
-              <LivroAlbum key={familia ? "familia" : "pessoal"} corPessoal={missao?.cor?.nome ?? ""}
+              {(!familia || capitulos.length > 0) && <LivroAlbum key={familia ? capitulos.map(c => c.cor).join("|") : "pessoal"} corPessoal={missao?.cor?.nome ?? ""}
                 memoria={familia ? paginaFamilia : paginaPessoal} familia={familia}
-                recemPublicada={familia ? undefined : recemPublicada} pessoas={pessoas} donos={missao?.colecoes} fotos={familia ? compartilhadas : fotos} abrir={abrir} />
-              {familia && !compartilhadas.length && (
+                recemPublicada={familia ? undefined : recemPublicada} pessoas={pessoas} capitulos={capitulos} fotos={familia ? compartilhadas : fotos} abrir={abrir} />}
+              {familia && (!capitulos.length || !compartilhadas.length) && (
                 <div className="sorteio">
                   <Images size={32} />
-                  <p>A primeira foto da família vai aparecer aqui.</p>
+                  <p>{capitulos.length ? "A primeira foto da família vai aparecer aqui." : "As cores aparecem quando alguém faz o sorteio."}</p>
                 </div>
               )}
             </>

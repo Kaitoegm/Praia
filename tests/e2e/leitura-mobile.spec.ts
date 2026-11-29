@@ -13,6 +13,10 @@ test("texto ampliado e controles de toque nas telas da viagem", async ({ browser
       { cor:"Amarelo", vaga: 1, posicao: 1, versao: 1, foto: "http://127.0.0.1:4174/praia.jpg", mini: "http://127.0.0.1:4174/praia.jpg", legenda: "Fim de tarde na praia" },
       { cor:"Laranja", vaga: 2, posicao: 2, versao: 1, foto: "http://127.0.0.1:4174/praia.jpg", mini: "http://127.0.0.1:4174/praia.jpg", legenda: "Maré baixa" },
     ] }));
+    await page.route("**/api/fotos?acao=capitulos-familia", route => route.fulfill({ json: [
+      { cor: "Amarelo", amostra: "#f4ca40", vaga: 1, nome: "Ana" },
+      { cor: "Laranja", amostra: "#f28844", vaga: 2, nome: "Bia" },
+    ] }));
     for (const width of [320, 390, 430]) {
       await page.setViewportSize({width, height: width === 320 ? 568 : 800});
       for (const [rota, titulo] of [["agenda","Agenda da viagem"],["ranking","Ranking dos jogos"],["perfil","Bia"],["album","Minha coleção"]]) {

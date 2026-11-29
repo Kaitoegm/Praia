@@ -28,6 +28,9 @@ test("dez viradas no livro completo", async ({ browser }) => {
     });
     await page.route("**/ampliada/*",route=>{ampliadas++;return route.abort();});
     await page.route("**/api/fotos?colecao=familia",route=>route.fulfill({json:fotos}));
+    await page.route("**/api/fotos?acao=capitulos-familia", route => route.fulfill({
+      json: cores.map((cor, i) => ({ cor, amostra: "#193954", vaga: i + 1, nome: "Viajante " + (i + 1) })),
+    }));
     await page.goto(base + "/album?familia=1");
     await page.getByText("Página 1 de 26").waitFor();
     await page.locator('[data-ativa=true] img').evaluateAll(async imgs=>Promise.all(imgs.map(img=>(img as HTMLImageElement).decode())));
