@@ -8,106 +8,34 @@
   background: radial-gradient(ellipse at center, #f9fff3 5%, #e0f2e7 46%, #f8edda 100%);
 }
 
-.carregamento-ohana__ondas {
+.carregamento-ohana__logo {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: min(71vw, 49dvh, 19rem);
-  aspect-ratio: 280 / 240;
+  width: min(35.5vw, 24.5dvh, 9.5rem);
 }
 
-.carregamento-ohana__mar,
-.carregamento-ohana__orbita {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.carregamento-ohana__mar--fundo {
-  animation: ohana-recuo 1.15s ease-in-out infinite alternate;
-}
-
-.carregamento-ohana__mar--frente {
-  animation: ohana-crista 1.35s ease-in-out -0.36s infinite;
-}
-
-.carregamento-ohana__orbita {
-  animation: ohana-correnteza 1.55s linear infinite;
-}
-
-.carregamento-ohana__orbita svg {
+.carregamento-ohana__logo .marca-ohana {
   display: block;
-  width: 100%;
-  height: 100%;
 }
 
-.carregamento-ohana__respingos {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ohana-respingos 0.78s ease-out -0.24s infinite;
-}
-
-.carregamento-ohana__ondas .marca-ohana {
-  position: relative;
-  width: 50%;
-  animation: ohana-boiar 1.35s ease-in-out infinite alternate;
-}
-
-.carregamento-ohana__ondas .marca-ohana img {
+.carregamento-ohana__logo img {
   display: block;
   width: 100%;
   height: auto;
-  translate: 0 -8%;
-}
-
-@keyframes ohana-correnteza {
-  from { transform: rotate(-48deg); }
-  to { transform: rotate(312deg); }
-}
-
-@keyframes ohana-crista {
-  0%, 100% { transform: translate(-5%, 9%) rotate(-15deg) scale(0.9); }
-  42% { transform: translate(6%, -7%) rotate(14deg) scale(1.14); }
-  70% { transform: translate(3%, -2%) rotate(4deg) scale(1.04); }
-}
-
-@keyframes ohana-recuo {
-  from { transform: translate(5%, 7%) rotate(12deg) scale(0.89); }
-  to { transform: translate(-5%, -10%) rotate(-16deg) scale(1.12); }
-}
-
-@keyframes ohana-respingos {
-  0% { opacity: 0; transform: translate(-4px, 6px) scale(0.5); }
-  22% { opacity: 1; }
-  100% { opacity: 0; transform: translate(12px, -12px) scale(1.16); }
-}
-
-@keyframes ohana-boiar {
-  from { transform: translateY(3%) rotate(-3deg); }
-  to { transform: translateY(-5%) rotate(3deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .carregamento-ohana__mar,
-  .carregamento-ohana__orbita,
-  .carregamento-ohana__respingos,
-  .carregamento-ohana__ondas .marca-ohana { animation: none; }
 }
 
 .carregamento-ohana__enchente {
   position: absolute;
-  width: 185vmax;
-  height: 185vmax;
+  width: 200vmax;
+  height: 200vmax;
   max-width: none;
   pointer-events: none;
   animation: ohana-encher 900ms cubic-bezier(0.5, 0, 0.17, 1) both;
 }
 
 @keyframes ohana-encher {
-  0% { transform: rotate(-105deg) scale(0.08); }
-  32% { transform: rotate(-50deg) scale(0.25); }
-  100% { transform: rotate(50deg) scale(1); }
+  0% { transform: scale(0.08); }
+  32% { transform: scale(0.25); }
+  100% { transform: scale(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
