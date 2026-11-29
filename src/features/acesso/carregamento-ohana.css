@@ -94,3 +94,22 @@
   .carregamento-ohana__respingos,
   .carregamento-ohana__ondas .marca-ohana { animation: none; }
 }
+
+.carregamento-ohana__enchente {
+  position: absolute;
+  width: 185vmax;
+  height: 185vmax;
+  max-width: none;
+  pointer-events: none;
+  animation: ohana-encher 900ms cubic-bezier(0.5, 0, 0.17, 1) both;
+}
+
+@keyframes ohana-encher {
+  0% { transform: rotate(-105deg) scale(0.08); }
+  32% { transform: rotate(-50deg) scale(0.25); }
+  100% { transform: rotate(50deg) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carregamento-ohana__enchente { animation: none; }
+}
