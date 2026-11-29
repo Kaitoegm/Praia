@@ -90,6 +90,24 @@ test("agenda compartilhada no fuso do destino", async ({ browser }) => {
     await criar("Vôlei", "2027-01-16T19:00");
     await criar("Jantar", "2027-01-16T20:00");
     await criar("Passeio", "2027-01-17T09:00");
+    const navegacao = page.getByRole("navigation", { name: "Navegação principal" });
+    await navegacao.getByRole("link", { name: "Álbum" }).click();
+    await expect(navegacao.getByRole("link", { name: "Álbum" })).toHaveAttribute("aria-current", "page");
+
+    let liberarAgenda!: () => void;
+    const esperaAgenda = new Promise<void>(resolve => { liberarAgenda = resolve; });
+    await page.route("**/rest/v1/atividades?*", async route => {
+      await esperaAgenda;
+      await route.continue();
+    });
+    try {
+      await navegacao.getByRole("link", { name: "Agenda" }).click();
+      await expect(page.locator(".ondas-navegacao")).toHaveCount(1);
+      await expect(page.getByText("Carregando atividades…")).toBeVisible();
+      await expect(page.getByRole("status", { name: "Abrindo sua viagem" })).toHaveCount(0);
+    } finally {
+      liberarAgenda();
+    }
     await page.getByRole("button", { name: "16 de janeiro" }).click();
     await page.getByLabel("Atividade do dia").selectOption({label:"20:00 · Jantar"});
     await page

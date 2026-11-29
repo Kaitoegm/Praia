@@ -67,6 +67,7 @@ function Area({ id }: { id: string }) {
   const [erro, setErro] = useState(false);
   const [url, setUrl] = useState(() => location.pathname + location.search);
   const [visita, setVisita] = useState(0);
+  const [aberturaInicial, setAberturaInicial] = useState(true);
   const ultimaConsulta = useRef(0);
   const consultaAtual = useRef(0);
   const principal = useRef<HTMLElement>(null);
@@ -75,6 +76,7 @@ function Area({ id }: { id: string }) {
   const esperaOnda = useRef<number | undefined>(undefined);
 
   function mostrar(destino: string) {
+    setAberturaInicial(false);
     setUrl(destino);
     principal.current?.focus({ preventScroll: true });
     principal.current?.scrollTo(0, 0);
@@ -141,7 +143,7 @@ function Area({ id }: { id: string }) {
             <button onClick={reload}>Tentar novamente</button>
           </p>
         ) : !viagem ? (
-          <CarregamentoOhana />
+          aberturaInicial ? <CarregamentoOhana /> : <p role="status">Carregando viagem…</p>
         ) : path === "/perfil" && eu ? (
           <Perfil pessoa={eu} reload={reload} abrirGuia={() => setGuia(true)} />
         ) : path === "/configurar" && eu?.vaga === 1 ? (
@@ -149,7 +151,9 @@ function Area({ id }: { id: string }) {
         ) : (
           <>
             {path === "/agenda" || path === "/" ? (
-              <Suspense fallback={<CarregamentoOhana />}><Agenda viagem={viagem} admin={eu?.vaga === 1} /></Suspense>
+              <Suspense fallback={aberturaInicial ? <CarregamentoOhana /> : <p role="status">Carregando agenda…</p>}>
+                <Agenda viagem={viagem} admin={eu?.vaga === 1} aberturaInicial={aberturaInicial} />
+              </Suspense>
             ) : path === "/ranking" ? (
               <Ranking pessoas={pessoas} eu={eu} fuso={viagem.fuso} />
             ) : path === "/album" ? (

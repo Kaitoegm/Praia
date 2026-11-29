@@ -32,7 +32,11 @@ const dataHora = (iso: string, fuso: string) =>
 const hora = (iso: string, fuso: string) =>
   localDate(iso, fuso).toPlainTime().toString({ smallestUnit: "minute" });
 
-export function Agenda({ viagem, admin }: { viagem: Viagem; admin: boolean }) {
+export function Agenda({ viagem, admin, aberturaInicial }: {
+  viagem: Viagem;
+  admin: boolean;
+  aberturaInicial: boolean;
+}) {
   const [rows, setRows] = useState<Atividade[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [erro, setErro] = useState(false);
@@ -119,7 +123,7 @@ export function Agenda({ viagem, admin }: { viagem: Viagem; admin: boolean }) {
           <button onClick={reload}>Tentar novamente</button>
         </p>
       ) : !loaded ? (
-        <CarregamentoOhana />
+        aberturaInicial ? <CarregamentoOhana /> : <p role="status">Carregando atividades…</p>
       ) : (
         <>
           {proxima && (
