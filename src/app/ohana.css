@@ -304,7 +304,6 @@ details[open] > summary .ohana-seta { rotate:180deg; }
 @keyframes ohana-selo { 50% { scale:1.09; } }
 .ohana-sino-novo { animation:ohana-sino 200ms ease-out; }
 @keyframes ohana-sino { 30% { rotate:-12deg; } 70% { rotate:9deg; } }
-.caixa-avisos > a { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; text-decoration:none; }
 .marinho-foto[data-publicada=true] img { animation:ohana-foto 230ms ease-out; }
 @keyframes ohana-foto { from { opacity:.55; scale:1.045; } }
 @media (prefers-reduced-motion: reduce) {

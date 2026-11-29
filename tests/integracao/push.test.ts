@@ -27,6 +27,7 @@ test("fila mantém falhas temporárias, confirma entrega e remove aparelho expir
     expect((await fila()).data).toHaveLength(1);
     await entregar(f.admin);
     expect(enviarPush).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(enviarPush.mock.calls[0][1]).url).toBe("/album?familia=1&foto=1-1");
     await f.admin.from("entregas_push").update({ disponivel: new Date(0).toISOString() }).eq("endpoint", endpoint);
     enviarPush.mockResolvedValueOnce({});
     await entregar(f.admin);

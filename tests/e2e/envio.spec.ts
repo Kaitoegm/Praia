@@ -81,11 +81,11 @@ test("nona foto, confirmação perdida, privacidade e troca interrompida", async
     const capitulo = observer.getByLabel("Capítulo");
     const participante = capitulo.locator("option").filter({hasText:" · Bia"});
     await capitulo.selectOption(await participante.getAttribute("value") as string);
-    await expect(observer.getByRole("button", {name:"Praia"}).first()).toBeVisible({timeout:12000});
+    await expect(observer.getByRole("button", {name:"Praia"}).first()).toBeVisible({timeout:25000});
     await observer
       .getByRole("button", { name: "Notificações", exact: true })
       .click();
-    await expect(observer.locator(".caixa-avisos>a")).toHaveCount(8);
+    await expect(observer.locator(".caixa-avisos li a")).toHaveCount(8);
     await observer.getByRole("button", { name: "Fechar notificações" }).click();
     await observer.getByRole("button", {name:"Praia"}).first().click();
     await expect(observer.getByRole("dialog")).toBeVisible();

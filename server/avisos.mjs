@@ -30,14 +30,21 @@ export function vapid() {
 export async function entregar(db) {
   const { data, error } = await db.rpc("proximos_push");
   if (error) throw error;
+  if (!data?.length) return;
+  const { data: fotos } = await db.from("avisos_album")
+    .select("id,vaga,posicao")
+    .in("id", [...new Set(data.map(e => e.aviso))]);
+  const porId = new Map((fotos ?? []).map(foto => [foto.id, foto]));
   await Promise.all(
-    (data ?? []).map(async (e) => {
+    data.map(async (e) => {
+      const foto = porId.get(e.aviso);
       try {
         await webpush.sendNotification(
           e.assinatura,
           JSON.stringify({
             id: e.aviso,
             texto: e.autor + " adicionou uma foto ao álbum.",
+            url: foto ? `/album?familia=1&foto=${foto.vaga}-${foto.posicao}` : "/album?familia=1",
           }),
           {
             TTL: 86400,

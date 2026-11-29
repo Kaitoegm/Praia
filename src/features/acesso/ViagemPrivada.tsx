@@ -42,10 +42,7 @@ export function ViagemPrivada() {
   }, [identidade]);
   return (
     <div className="shell">
-      <div className="brand">
-        <Marca />
-        {identidade && <Avisos key={identidade} id={identidade} />}
-      </div>
+      {(!identidade || sorteio === identidade) && <div className="brand"><Marca /></div>}
       {identidade === undefined ? (
         <main><CarregamentoOhana /></main>
       ) : identidade && sorteio === identidade ? (
@@ -136,6 +133,15 @@ function Area({ id }: { id: string }) {
   ];
   return (
     <>
+      <div className="brand">
+        <Marca />
+        <Avisos id={id} guia={guia} abrirDestino={destino => {
+          if (destino === url) setVisita(n => n + 1);
+          if (location.pathname + location.search !== destino) history.pushState(null, "", destino);
+          if (guia) mostrar(destino);
+          else navegar(destino);
+        }} />
+      </div>
       <main key={visita} ref={principal} tabIndex={-1}>
         {erro ? (
           <p>
