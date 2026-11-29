@@ -86,6 +86,10 @@ test("nona foto, confirmação perdida, privacidade e troca interrompida", async
       .getByRole("button", { name: "Notificações", exact: true })
       .click();
     await expect(observer.locator(".caixa-avisos li a")).toHaveCount(8);
+    const miniaturas = observer.locator(".caixa-avisos__miniatura img");
+    await expect(miniaturas).toHaveCount(8);
+    await expect.poll(() => miniaturas.first().evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await expect(observer.locator(".caixa-avisos__avatar img").first()).toBeVisible();
     await observer.getByRole("button", { name: "Fechar notificações" }).click();
     await observer.getByRole("button", {name:"Praia"}).first().click();
     await expect(observer.getByRole("dialog")).toBeVisible();

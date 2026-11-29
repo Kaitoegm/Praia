@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { Bell, ChevronRight, X } from "lucide-react";
+import { Bell, BellRing, Image, X } from "lucide-react";
+import type { Pessoa } from "../acesso/client";
 import { apiFotos } from "./fotos";
 import { linkFoto, useAvisosAlbum, type AvisoAlbum } from "./useAvisosAlbum";
 
@@ -18,11 +19,13 @@ const notas = {
   erro: "Não foi possível configurar os avisos. Tente novamente.",
 };
 
-export function Avisos({ id, abrirDestino, guia }: {
+export function Avisos({ id, pessoas, abrirDestino, guia }: {
   id: string;
+  pessoas: Pessoa[];
   abrirDestino: (destino: string) => void;
   guia: boolean;
 }) {
+  const [miniaturas, setMiniaturas] = useState<Record<number, string>>({});
   const [aberto, setAberto] = useState(false);
   const [push, setPush] = useState<keyof typeof notas>("verificando");
   const sino = useRef<HTMLButtonElement>(null);
@@ -30,6 +33,18 @@ export function Avisos({ id, abrirDestino, guia }: {
   const { lista, estado, toast, atualizar, marcar, marcarTodos, naoLido, limparToast } = useAvisosAlbum(id);
   const novos = lista.filter(a => naoLido(a.id));
   const historico = lista.filter(a => !naoLido(a.id));
+  const ids = lista.map(a => a.id).join(",");
+
+  useEffect(() => {
+    if (!aberto || !ids) return;
+    let ativo = true;
+    apiFotos<{ id: number; mini: string }[]>(`?acao=miniaturas-avisos&ids=${ids}`)
+      .then(fotos => {
+        if (ativo) setMiniaturas(Object.fromEntries(fotos.map(foto => [foto.id, foto.mini])));
+      })
+      .catch(() => { if (ativo) setMiniaturas({}); });
+    return () => { ativo = false; };
+  }, [aberto, ids]);
 
   function fechar() {
     painel.current?.close();
@@ -109,11 +124,25 @@ export function Avisos({ id, abrirDestino, guia }: {
 
   function item(a: AvisoAlbum) {
     const destino = linkFoto(a);
+    const retrato = pessoas.find(p => p.vaga === a.vaga)?.avatar;
+    const iniciais = a.autor.trim().split(/\s+/).slice(0, 2).map(nome => nome[0]).join("");
     return (
       <li key={a.id}>
         <a href={destino} onClick={evento => abrir(evento, destino, a.id)}>
-          <span>{a.autor} adicionou uma foto.<time dateTime={a.criado_em}>{horario.format(new Date(a.criado_em))}</time></span>
-          <ChevronRight size={16} aria-hidden="true" />
+          <span className="caixa-avisos__avatar" aria-hidden="true">
+            {iniciais}
+            {retrato && <img key={retrato} src={retrato} alt="" width="40" height="40"
+              loading="lazy" decoding="async" onError={e => { e.currentTarget.hidden = true; }} />}
+          </span>
+          <span className="caixa-avisos__texto">
+            <strong>{a.autor}</strong> adicionou uma foto.
+            <time dateTime={a.criado_em}>{horario.format(new Date(a.criado_em))}</time>
+          </span>
+          <span className="caixa-avisos__miniatura" aria-hidden="true">
+            <Image size={20} />
+            {miniaturas[a.id] && <img key={miniaturas[a.id]} src={miniaturas[a.id]} alt="" width="56" height="56"
+              loading="lazy" decoding="async" onError={e => { e.currentTarget.hidden = true; }} />}
+          </span>
         </a>
       </li>
     );
@@ -159,10 +188,14 @@ export function Avisos({ id, abrirDestino, guia }: {
             )}
             {historico.length > 0 && <section><h3>Histórico</h3><ul>{historico.map(item)}</ul></section>}
           </div>
-          <footer>
+          <footer className="caixa-avisos__aparelho">
+            <span className="caixa-avisos__icone" aria-hidden="true"><BellRing size={19} /></span>
             <p role="status">{notas[push]}</p>
             {(push === "disponivel" || push === "ativando" || push === "erro") &&
-              <button type="button" disabled={push === "ativando"} onClick={ativar}>Ativar no aparelho</button>}
+              <button className="caixa-avisos__ativar" type="button" aria-label="Ativar no aparelho"
+                disabled={push === "ativando"} onClick={ativar}>
+                {push === "ativando" ? "Ativando…" : "Ativar"}
+              </button>}
           </footer>
         </dialog>
       )}

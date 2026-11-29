@@ -7,6 +7,7 @@ test("central mantém leitura por aviso e abre a foto sem recarregar", async ({ 
     await page.setViewportSize({ width: 320, height: 640 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addInitScript(({ key, session }) => {
+      Object.defineProperty(Notification, "permission", { get: () => "default" });
       if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(session));
     }, { key: f.storageKey, session: f.org.session });
     let falha = false;
@@ -34,6 +35,8 @@ test("central mantém leitura por aviso e abre a foto sem recarregar", async ({ 
     await expect(painel.locator("li")).toHaveCount(2);
     await expect(painel).toHaveJSProperty("open", true);
     await expect(painel.locator("time").first()).toBeVisible();
+    await expect(painel.getByRole("button", { name: "Ativar no aparelho" })).toHaveText("Ativar");
+    expect(await painel.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(320);
     await page.keyboard.press("Escape");
     await expect(painel).toBeHidden();
     await expect(sino).toBeFocused();

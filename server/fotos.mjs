@@ -123,6 +123,30 @@ export async function fotos(req, res) {
         .eq("usuario_id", autor_id)
         .single();
       if (p.error) throw falha(403, "Acesso indisponível.");
+      if (url.searchParams.get("acao") === "miniaturas-avisos") {
+        const ids = [...new Set((url.searchParams.get("ids") ?? "").split(",").map(Number))];
+        if (ids.length > 50 || ids.some(id => !Number.isSafeInteger(id) || id < 1))
+          throw falha(400, "Avisos inválidos.");
+        const viagem = p.data.viagem_id;
+        const [avisos, fotosAtuais] = await Promise.all([
+          db.from("avisos_album").select("id,arquivo,vaga,posicao")
+            .eq("viagem_id", viagem).in("id", ids).not("arquivo", "is", null),
+          db.from("vagas_foto").select("arquivo,vaga,posicao")
+            .eq("viagem_id", viagem).not("arquivo", "is", null),
+        ]);
+        if (avisos.error) throw avisos.error;
+        if (fotosAtuais.error) throw fotosAtuais.error;
+        const arquivos = new Map(fotosAtuais.data.map(foto => [`${foto.vaga}-${foto.posicao}`, foto.arquivo]));
+        const porCaminho = new Map(avisos.data
+          .filter(aviso => arquivos.get(`${aviso.vaga}-${aviso.posicao}`) === aviso.arquivo)
+          .map(aviso => [caminhos(aviso.arquivo)[1], aviso.id]));
+        if (!porCaminho.size) return enviar(200, []);
+        const batch = await bucket().createSignedUrls([...porCaminho.keys()], 900);
+        if (batch.error) throw batch.error;
+        return enviar(200, batch.data
+          .filter(item => !item.error && item.signedUrl && porCaminho.has(item.path))
+          .map(item => ({ id: porCaminho.get(item.path), mini: item.signedUrl })));
+      }
       const familia = url.searchParams.get("colecao") === "familia";
       const r = familia
         ? await db.rpc("fotos_familia", { viagem: p.data.viagem_id })

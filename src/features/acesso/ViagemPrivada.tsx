@@ -135,7 +135,7 @@ function Area({ id }: { id: string }) {
     <>
       <div className="brand">
         <Marca />
-        <Avisos id={id} guia={guia} abrirDestino={destino => {
+        <Avisos id={id} pessoas={pessoas} guia={guia} abrirDestino={destino => {
           if (destino === url) setVisita(n => n + 1);
           if (location.pathname + location.search !== destino) history.pushState(null, "", destino);
           if (guia) mostrar(destino);
