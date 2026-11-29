@@ -13,6 +13,18 @@ export function CarregamentoOhana() {
           <circle cx="251" cy="61" r="3" fill="#5ebdb3" />
           <circle cx="258" cy="71" r="1.7" fill="#5ebdb3" />
         </svg>
+        <div className="carregamento-ohana__orbita">
+          <svg viewBox="0 0 280 240">
+            <path fill="#268c9c" d="M34 154C10 107 41 54 97 33c30-11 62-12 88-2 14 5 25 3 28-8 13 11 9 28-5 35-11 5-25 1-37-3-34-11-71-5-100 15-29 20-44 51-37 84Z" />
+            <path fill="#64cfc3" d="M34 154C20 108 51 65 95 43c34-17 66-15 93-6 12 4 24 2 25-14 8 12 1 25-10 28-12 3-23-6-39-8-37-6-75 9-101 33-21 20-31 46-29 78Z" />
+            <path fill="#edfff4" d="M49 77C78 40 132 19 179 32c17 5 29 9 34-9 6 11-1 22-12 23-11 1-23-8-42-10-40-5-81 14-110 41Z" />
+            <g className="carregamento-ohana__respingos" fill="#4ab9b3">
+              <path d="M223 27c0-7 7-15 14-17 1 8-5 16-14 17Z" />
+              <path d="M226 39c7-4 14-3 18 1-5 5-12 5-18-1Z" />
+              <circle cx="219" cy="13" r="2.5" />
+            </g>
+          </svg>
+        </div>
         <Marca />
         <svg className="carregamento-ohana__mar carregamento-ohana__mar--frente" viewBox="0 0 280 240">
           <path fill="#207f8d" d="M21 133c11 32 56 53 122 53 48 0 86-11 108-38 10-12 8-27-5-28 16-7 30 5 29 22-3 38-58 69-128 70-69 1-123-22-132-54-3-10-1-18 6-25Z" />
