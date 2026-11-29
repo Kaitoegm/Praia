@@ -352,3 +352,136 @@ details[open] > summary .ohana-seta { rotate:180deg; }
 .marca-ohana img { width:46px; height:46px; object-fit:contain; border-radius:0; }
 .entrada-viajante .capa-entrada img { mask-image:none; }
 .sorteio-selo { border:0; box-shadow:none; background:transparent; }
+
+.shell.ohana-app {
+  --ohana-superficie: #fffcf5;
+  --ohana-contorno: #d7e0d6;
+  background:
+    radial-gradient(ellipse 105% 280px at 12% 0%, #dcefe2 0%, transparent 100%),
+    linear-gradient(165deg, #edf5e9 5%, var(--ohana-superficie) 340px);
+}
+
+.shell.caderno.ohana-app {
+  background:
+    radial-gradient(ellipse 92% 300px at 4% 0%, #dcefe2 0%, transparent 100%),
+    radial-gradient(ellipse 80% 360px at 100% 4%, color-mix(in srgb, var(--tinta, #eab77a) 25%, transparent), transparent),
+    var(--ohana-superficie);
+}
+
+.shell .ohana-cabecalho {
+  gap: 10px;
+  height: auto;
+  min-height: calc(64px + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  border: 0;
+  background:
+    radial-gradient(ellipse 98% 92% at 5% -12%, #fffaf0b3 98%, transparent 100%),
+    radial-gradient(ellipse 78% 95% at 100% -24%, #91cdb947 98%, transparent 100%);
+}
+
+.ohana-cabecalho .marca-ohana { flex: none; }
+.ohana-cabecalho .marca-ohana img { width: 44px; height: 44px; }
+
+.ohana-cabecalho__identidade {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.ohana-cabecalho .ohana-cabecalho__nome {
+  margin: 0;
+  color: var(--marinho);
+  font: 400 1.56rem/.98 'DM Serif Text', Georgia, serif;
+  letter-spacing: -.035em;
+}
+
+.ohana-cabecalho .ohana-cabecalho__viagem {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #375d59;
+  font-size: .75rem;
+  font-weight: 600;
+}
+
+.ohana-cabecalho .avisos { flex: none; }
+.ohana-cabecalho .sino {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fffaf0d9;
+  box-shadow: inset 0 0 0 1px #315d541c;
+}
+
+.ohana-app .folha-titulo {
+  border-bottom-color: #315d5429;
+}
+.ohana-app .agenda .proxima {
+  background: #e0f1e8;
+  border-color: #bccfc3;
+  border-left-color: var(--mar);
+}
+.ohana-app .ranking .placar {
+  border-color: var(--ohana-contorno);
+  background: var(--ohana-superficie);
+}
+
+.shell > .ohana-abas {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: env(safe-area-inset-bottom);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  width: min(calc(100% - 20px), 560px);
+  padding: 4px;
+  border: 1px solid var(--ohana-contorno);
+  border-radius: 22px;
+  background: var(--ohana-superficie);
+  box-shadow: 0 5px 17px #173e4620;
+}
+
+.ohana-abas a {
+  width: auto;
+  min-width: 0;
+  gap: 1px;
+  border-radius: 17px;
+  color: #325052;
+  background: transparent;
+  font-size: .78rem;
+}
+
+.ohana-abas a[data-aba="agenda"] { --aba-tinta: #236453; --aba-fundo: #dbeee1; }
+.ohana-abas a[data-aba="ranking"] { --aba-tinta: #795013; --aba-fundo: #f8eacd; }
+.ohana-abas a[data-aba="album"] { --aba-tinta: #894c3c; --aba-fundo: #f7e1d7; }
+.ohana-abas a[data-aba="perfil"] { --aba-tinta: #315e76; --aba-fundo: #dceaf0; }
+
+.ohana-abas__icone {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  min-height: 26px;
+  border-radius: 50%;
+  color: var(--aba-tinta);
+}
+
+.shell > .ohana-abas a[aria-current="page"] {
+  color: var(--aba-tinta);
+  background: var(--aba-fundo);
+  font-weight: 700;
+}
+
+.ohana-abas a[aria-current="page"] .ohana-abas__icone {
+  background: #ffffff82;
+}
+
+@media (max-width: 580px) {
+  .shell > .ohana-cabecalho { min-height: calc(48px + env(safe-area-inset-top)); }
+  .shell > .ohana-abas {
+    transform: none;
+    justify-self: center;
+    margin-block-end: env(safe-area-inset-bottom);
+    padding-block: 0;
+  }
+}

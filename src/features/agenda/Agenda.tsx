@@ -111,7 +111,6 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
     <section className="agenda">
       <header className="folha-titulo">
         <div>
-          <small>{viagem.nome}</small>
           <h1>Agenda da viagem</h1>
           <p>{primeiroDia.toLocaleString("pt-BR", { day: "numeric", month: "short" })} — {Temporal.PlainDate.from(viagem.fim).toLocaleString("pt-BR", { day: "numeric", month: "short", year: "numeric" })}</p>
         </div>

@@ -41,8 +41,11 @@ export function ViagemPrivada() {
       location.replace("/agenda");
   }, [identidade]);
   return (
-    <div className="shell">
-      {(!identidade || sorteio === identidade) && <div className="brand"><Marca /></div>}
+    <div className="shell ohana-app">
+      {(!identidade || sorteio === identidade) && <header className="brand ohana-cabecalho">
+        <Marca />
+        <span className="ohana-cabecalho__nome" aria-hidden="true">Ohana</span>
+      </header>}
       {identidade === undefined ? (
         <main><CarregamentoOhana /></main>
       ) : identidade && sorteio === identidade ? (
@@ -133,15 +136,19 @@ function Area({ id }: { id: string }) {
   ];
   return (
     <>
-      <div className="brand">
+      <header className="brand ohana-cabecalho">
         <Marca />
+        <div className="ohana-cabecalho__identidade">
+          <span className="ohana-cabecalho__nome" aria-hidden="true">Ohana</span>
+          {viagem?.nome && <span className="ohana-cabecalho__viagem">{viagem.nome}</span>}
+        </div>
         <Avisos id={id} pessoas={pessoas} guia={guia} abrirDestino={destino => {
           if (destino === url) setVisita(n => n + 1);
           if (location.pathname + location.search !== destino) history.pushState(null, "", destino);
           if (guia) mostrar(destino);
           else navegar(destino);
         }} />
-      </div>
+      </header>
       <main key={visita} ref={principal} tabIndex={-1}>
         {erro ? (
           <p>
@@ -179,10 +186,11 @@ function Area({ id }: { id: string }) {
           </>
         )}
       </main>
-      <nav aria-label="Navegação principal">
+      <nav className="ohana-abas" aria-label="Navegação principal">
         {abas.map(({ path: href, label, Icon }) => (
           <a
             href={href}
+            data-aba={href.slice(1)}
             onClick={event => {
               if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
               event.preventDefault();
@@ -195,7 +203,7 @@ function Area({ id }: { id: string }) {
             key={href}
             aria-current={path === href ? "page" : undefined}
           >
-            <Icon size={21} />
+            <span className="ohana-abas__icone"><Icon size={20} aria-hidden="true" /></span>
             {label}
           </a>
         ))}
