@@ -10,14 +10,14 @@
 
 .carregamento-ohana__logo {
   position: relative;
-  width: min(35.5vw, 24.5dvh, 9.5rem);
+  width: min(60vw, 44dvh, 15rem);
 }
 
 .carregamento-ohana__logo .marca-ohana {
   display: block;
 }
 
-.carregamento-ohana__logo img {
+.carregamento-ohana__logo .marca-ohana img {
   display: block;
   width: 100%;
   height: auto;
