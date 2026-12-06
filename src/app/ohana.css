@@ -433,6 +433,7 @@ details[open] > summary .ohana-seta { rotate:180deg; }
   bottom: env(safe-area-inset-bottom);
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
   gap: 3px;
   width: min(calc(100% - 20px), 560px);
   padding: 4px;
