@@ -163,7 +163,7 @@ export function Avisos({ id, pessoas, abrirDestino, guia }: {
           if (aberto) fechar();
           else { setAberto(true); limparToast(); void atualizar(); }
         }}>
-        <SinoConcha key={toast?.texto ?? "sino"} animado={Boolean(toast)} tamanho={38} />
+        <SinoConcha key={toast?.texto ?? "sino"} animado={Boolean(toast)} tamanho={50} />
         {novos.length > 0 && <i aria-hidden="true" />}
       </button>
       {aberto && (
