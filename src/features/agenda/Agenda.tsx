@@ -237,13 +237,6 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
               <ChevronRight size={17} aria-hidden="true" />
             </button>
           )}
-          <h3>
-            {Temporal.PlainDate.from(dia).toLocaleString("pt-BR", {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-            })}
-          </h3>
           {lista.length === 0 ? (
             <p className="empty">Dia livre na praia.</p>
           ) : (
