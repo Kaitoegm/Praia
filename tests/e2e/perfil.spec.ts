@@ -58,6 +58,7 @@ test("selecionar nome com foto, trocar pelo perfil e preservar a vaga", async ({
     await expect(p).toHaveURL(/\/album$/);
     await expect(p.getByRole("heading", {name: /^Sua cor é .+/})).toBeVisible();
     await p.getByRole("link", { name: "Jogos", exact: true }).click();
+    await p.getByRole("button", { name: "Ranking", exact: true }).click();
     expect(buscasFamilia).toBeGreaterThan(0);
     const inicioDocumento = await p.evaluate(() => performance.timeOrigin);
     const anterior = await p
@@ -75,6 +76,7 @@ test("selecionar nome com foto, trocar pelo perfil e preservar a vaga", async ({
     await p.getByRole("button", { name: "Salvar foto" }).click();
     await expect(p.getByText("Foto de perfil atualizada.")).toBeVisible();
     await p.getByRole("link", { name: "Jogos", exact: true }).click();
+    await p.getByRole("button", { name: "Ranking", exact: true }).click();
     await expect(
       p.getByRole("img", { name: "Foto de Caio" }),
     ).not.toHaveAttribute("src", anterior!);

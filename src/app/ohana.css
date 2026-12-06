@@ -506,3 +506,20 @@ body:has(.ohana-app) {
     padding-block: 0;
   }
 }
+
+.ohana-cabecalho .frase-publicada {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ohana-cabecalho .frase-publicada small {
+  display: block;
+  color: #315954;
+  font-size: .7rem;
+}
+
+.ranking__bonus {
+  grid-column: 3 / -1;
+  color: #386b60;
+}

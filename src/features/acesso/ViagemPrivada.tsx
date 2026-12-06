@@ -7,6 +7,8 @@ import { db, type Pessoa, type Viagem } from "./client";
 import { Entrada } from "./Entrada";
 import { CarregamentoOhana } from "./CarregamentoOhana";
 import { Ranking } from "../jogos/Ranking";
+import { JogosDiarios } from "../jogos/JogosDiarios";
+import { usarFraseDiaria } from "../jogos/usarFraseDiaria";
 import { MinhaCor } from "../album/MinhaCor";
 import { Avisos } from "../album/Avisos";
 import { ConfigurarViagem } from "../viagem/ConfigurarViagem";
@@ -63,6 +65,8 @@ export function ViagemPrivada() {
 function Area({ id }: { id: string }) {
   const [guia, setGuia] = useState(() => sessionStorage.getItem("ohana-guia-pendente") === id);
   const [viagem, setViagem] = useState<Viagem | null>(null);
+  const { frase, publicar } = usarFraseDiaria(viagem);
+  const [fotoDaMissao, setFotoDaMissao] = useState<File>();
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [erro, setErro] = useState(false);
   const [url, setUrl] = useState(() => location.pathname + location.search);
@@ -126,11 +130,18 @@ function Area({ id }: { id: string }) {
     return () => document.removeEventListener('visibilitychange', atualizar);
   }, []);
   const eu = pessoas.find((p) => p.usuario_id === id);
-  const rota = url.split("?")[0];
-  const path = rota === "/jogos" ? "/ranking" : rota;
+  const path = url.split("?")[0];
+  const telaJogos = path === "/jogos" || path === "/ranking";
+  function abrirJogos(destino: "/jogos" | "/ranking") {
+    if (destino === url) return;
+    history.pushState(null, "", destino);
+    window.clearTimeout(esperaOnda.current);
+    setOnda(undefined);
+    mostrar(destino);
+  }
   const abas = [
     { path: "/agenda", label: "Agenda", Icon: CalendarDays },
-    { path: "/ranking", label: "Jogos", Icon: Trophy },
+    { path: "/jogos", label: "Jogos", Icon: Trophy },
     { path: "/album", label: "Álbum", Icon: Camera },
     { path: "/perfil", label: "Perfil", Icon: UserRound },
   ];
@@ -140,7 +151,10 @@ function Area({ id }: { id: string }) {
         <Marca />
         <div className="ohana-cabecalho__identidade">
           <span className="ohana-cabecalho__nome" aria-hidden="true">Ohana</span>
-          <span className="ohana-cabecalho__frase">Férias em família a beira-mar</span>
+          <span className={frase?.texto ? "ohana-cabecalho__frase frase-publicada" : "ohana-cabecalho__frase"}>
+            {frase?.texto ?? "Férias em família a beira-mar"}
+            {frase?.autor && <small>— {frase.autor}</small>}
+          </span>
         </div>
         <Avisos id={id} pessoas={pessoas} guia={guia} abrirDestino={destino => {
           if (destino === url) setVisita(n => n + 1);
@@ -167,14 +181,28 @@ function Area({ id }: { id: string }) {
               <Suspense fallback={aberturaInicial ? <CarregamentoOhana /> : <p role="status">Carregando agenda…</p>}>
                 <Agenda viagem={viagem} admin={eu?.vaga === 1} aberturaInicial={aberturaInicial} />
               </Suspense>
-            ) : path === "/ranking" ? (
-              <Ranking pessoas={pessoas} eu={eu} fuso={viagem.fuso} />
+            ) : telaJogos ? (
+              <>
+                <div className="ohana-jogos-modos" role="group" aria-label="Modo de Jogos">
+                  <button type="button" aria-pressed={path === "/jogos"} onClick={() => abrirJogos("/jogos")}>Jogos</button>
+                  <button type="button" aria-pressed={path === "/ranking"} onClick={() => abrirJogos("/ranking")}>Ranking</button>
+                </div>
+                {path === "/ranking" ? <Ranking pessoas={pessoas} eu={eu} fuso={viagem.fuso} /> :
+                  <JogosDiarios viagem={viagem} pessoas={pessoas} eu={eu} frase={frase} publicarFrase={publicar}
+                    usarNoAlbum={arquivo => {
+                      setFotoDaMissao(arquivo);
+                      history.pushState(null, "", "/album");
+                      navegar("/album");
+                    }} />}
+              </>
             ) : path === "/album" ? (
               <MinhaCor
                 key={url}
                 usuario={id}
                 pessoas={pessoas}
                 minhaVaga={eu?.vaga ?? 0}
+                fotoDaMissao={fotoDaMissao}
+                limparFotoDaMissao={() => setFotoDaMissao(undefined)}
               />
             ) : (
               <section>
@@ -190,7 +218,7 @@ function Area({ id }: { id: string }) {
         {abas.map(({ path: href, label, Icon }) => (
           <a
             href={href}
-            data-aba={href.slice(1)}
+            data-aba={href === "/jogos" ? "ranking" : href.slice(1)}
             onClick={event => {
               if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
               event.preventDefault();
@@ -201,7 +229,7 @@ function Area({ id }: { id: string }) {
               if (Date.now() - ultimaConsulta.current > 30000) void reload();
             }}
             key={href}
-            aria-current={path === href ? "page" : undefined}
+            aria-current={path === href || (href === "/jogos" && telaJogos) ? "page" : undefined}
           >
             <span className="ohana-abas__icone"><Icon size={20} aria-hidden="true" /></span>
             {label}

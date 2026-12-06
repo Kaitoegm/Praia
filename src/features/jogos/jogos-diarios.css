@@ -1,0 +1,156 @@
+.ohana-jogos-modos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(100%, 18rem);
+  gap: 4px;
+  margin: 0 auto 12px;
+  padding: 4px;
+  border: 1px solid #c7d7cd;
+  border-radius: 22px;
+  background: #fffaf0;
+}
+
+.ohana-jogos-modos button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 17px;
+  background: transparent;
+  font: 700 .9rem/1.2 "DM Sans", sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.ohana-jogos-modos button[aria-pressed="true"] {
+  color: #164d4c;
+  background: #dbeee1;
+}
+
+.jogos-diarios, .jogos-diarios > section, .jogos-diarios__frase {
+  display: grid;
+  gap: 12px;
+}
+
+.jogos-diarios :is(h1,h2,h3,p), .jogos-diarios__ampliada h2 { margin: 0; }
+.jogos-diarios h1 {
+  font: 400 clamp(1.8rem, 8vw, 2.6rem)/1.12 "DM Serif Text", Georgia, serif;
+}
+.jogos-diarios :is(h2,h3) { overflow-wrap: anywhere; }
+.jogos-diarios h2 { font-size: 1.18rem; }
+
+.jogos-diarios__missao, .jogos-diarios__frase {
+  padding: clamp(12px, 4vw, 20px);
+  border: 1px solid #abcfc0;
+  border-radius: 20px;
+  background: #e6f4e9;
+}
+.jogos-diarios__frase { background: #fffaf0; border-color: var(--borda); }
+
+.jogos-diarios__titulo, .jogos-diarios__resumo, .jogos-diarios__concluida {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45em;
+}
+
+.jogos-diarios__resumo { justify-content: space-between; }
+.jogos-diarios__resumo h3 { font-size: 1.3rem; }
+.jogos-diarios__pontos {
+  border-radius: 10px;
+  padding: 4px 9px;
+  background: #fae9b9;
+  color: #594213;
+  font-weight: 700;
+}
+
+.jogos-diarios__envio, .jogos-diarios__frase label, .jogos-diarios__ampliada form {
+  display: grid;
+  gap: 8px;
+}
+
+.jogos-diarios__seletor {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 9px;
+  padding: 8px 12px;
+  border: 1px dashed #527e70;
+  border-radius: 14px;
+  background: #fffcf5;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.jogos-diarios__seletor svg { flex: none; }
+.jogos-diarios__seletor input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.jogos-diarios__seletor:focus-within { outline: 2px solid var(--mar); outline-offset: 2px; }
+
+.jogos-diarios__frase textarea, .jogos-diarios__ampliada input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  font: inherit;
+}
+.jogos-diarios button, .jogos-diarios__ampliada button { min-height: 44px; }
+.jogos-diarios :is(.botao-ohana, .jogos-diarios__pontos) { justify-self: start; }
+
+.jogos-diarios__galeria {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(132px, 8rem)), 1fr));
+  gap: 10px;
+}
+
+.jogos-diarios .jogos-diarios__foto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  align-content: start;
+  align-items: center;
+  gap: 8px;
+  padding: 0 0 10px;
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  background: #fffcf5;
+  color: var(--marinho);
+  text-align: start;
+  font: inherit;
+  overflow: hidden;
+}
+
+.jogos-diarios__miniatura {
+  grid-column: 1 / -1;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  position: relative;
+  background: #dbece1;
+  overflow: hidden;
+}
+
+.jogos-diarios__miniatura img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.jogos-diarios__foto > svg { justify-self: end; margin-inline-end: 4px; }
+.jogos-diarios__legenda { display: grid; gap: 3px; padding-inline-start: 10px; overflow-wrap: anywhere; }
+.jogos-diarios__legenda :is(span,time) { color: #3e5c57; font-size: .82rem; }
+.jogos-diarios__referencia { width: min(100%, 320px); max-height: 260px; object-fit: contain; }
+
+.jogos-diarios__ampliada {
+  max-height: calc(100dvh - 26px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.jogos-diarios__ampliada header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.jogos-diarios__ampliada h2 { overflow-wrap: anywhere; min-width: 0; }
+.jogos-diarios__ampliada header button { display: grid; place-items: center; flex: 0 0 44px; }
+.ampliada.jogos-diarios__ampliada > img { height: auto; max-height: 52dvh; object-fit: contain; }
+.jogos-diarios__ampliada form { margin-top: 10px; }
+.jogos-diarios__retirar { margin-inline-start: 8px; }
+
+.jogos-diarios__frase-publicada { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
