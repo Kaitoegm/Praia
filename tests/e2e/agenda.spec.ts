@@ -109,12 +109,20 @@ test("agenda compartilhada no fuso do destino", async ({ browser }) => {
       liberarAgenda();
     }
     await page.getByRole("button", { name: "16 de janeiro" }).click();
-    await page.getByLabel("Atividade do dia").selectOption({label:"20:00 · Jantar"});
-    await page
-      .locator("article")
-      .filter({ hasText: "Jantar" })
-      .getByRole("button", { name: "Editar" })
-      .click();
+    const jantar = page.locator("article").filter({ hasText: "Jantar" }).getByRole("button");
+    await jantar.click();
+    const detalhes = page.getByRole("dialog", { name: "Jantar" });
+    await expect(detalhes.getByText("Praia central")).toBeVisible();
+    await expect(detalhes).toHaveCSS("animation-name", "praia-bounce-in");
+    await detalhes.getByLabel("Ícone neste aparelho").selectOption({ label: "Comida" });
+    await page.keyboard.press("Escape");
+    await expect(jantar).toBeFocused();
+    await page.reload();
+    await jantar.click();
+    await expect(detalhes.getByLabel("Ícone neste aparelho")).toHaveValue("2");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(detalhes).toHaveCSS("animation-name", "none");
+    await detalhes.getByRole("button", { name: "Editar" }).click();
     await page.getByLabel("Início").fill("2027-01-16T18:30");
     await page.getByRole("button", { name: "Salvar atividade" }).click();
     await expect(page.locator("article").first()).toContainText("Jantar");
@@ -133,11 +141,8 @@ test("agenda compartilhada no fuso do destino", async ({ browser }) => {
       inicio: "2027-01-16T12:00:00Z",
     };
     expect((await client.from("atividades").insert(data)).error).toBeTruthy();
-    await page
-      .locator("article")
-      .first()
-      .getByRole("button", { name: "Editar" })
-      .click();
+    await page.locator("article").first().getByRole("button").click();
+    await page.getByRole("dialog", { name: "Jantar" }).getByRole("button", { name: "Editar" }).click();
     page.once("dialog", (dialog) => dialog.accept());
     await page.getByRole("button", { name: "Cancelar atividade" }).click();
     await expect(page.locator(".proxima")).toContainText("Vôlei");

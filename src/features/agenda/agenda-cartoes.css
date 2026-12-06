@@ -1,0 +1,115 @@
+.agenda-cartoes {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.agenda .agenda-cartao-item {
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--borda);
+  border-radius: 13px;
+  background: var(--ohana-superficie, var(--papel));
+}
+
+.agenda .agenda-cartao {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 17px;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 50px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: inherit;
+  color: var(--marinho);
+  background: transparent;
+  text-align: start;
+}
+
+.agenda .proxima.agenda-cartao {
+  border: 1px solid #b7d1c4;
+  border-radius: 14px;
+  background: #e0f1e8;
+}
+
+.agenda-cartao__icone {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  color: #275a54;
+  background: #dceee4;
+}
+
+.agenda-cartao__texto { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.agenda-cartao__texto :is(time, small) { color: #365f58; font-size: .83rem; }
+.agenda-cartao-item[data-cancelada="true"] strong { text-decoration: line-through; }
+
+.agenda-detalhe {
+  width: min(calc(100% - 28px), 430px);
+  max-height: calc(100dvh - 28px);
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid var(--borda);
+  border-radius: 21px;
+  background: var(--papel);
+  color: var(--marinho);
+  box-shadow: 0 16px 50px #173e4633;
+  overflow-wrap: anywhere;
+}
+
+.agenda-detalhe[open] { animation: praia-bounce-in 340ms both; }
+.agenda-detalhe::backdrop { background: #173e4666; }
+.agenda-detalhe header { display: grid; grid-template-columns: 36px minmax(0, 1fr) 44px; gap: 8px; align-items: center; }
+.agenda-detalhe h2, .agenda-detalhe form { margin: 0; }
+.agenda-detalhe header button { display: grid; place-items: center; width: 44px; min-height: 44px; }
+.agenda-detalhe dl { display: grid; gap: 4px; }
+.agenda-detalhe dt { font-weight: 700; }
+.agenda-detalhe dd { margin: 0 0 6px; white-space: pre-wrap; }
+.agenda-detalhe select { width: 100%; max-width: 100%; }
+.agenda-detalhe > .botao-ohana { margin-top: 12px; }
+
+/*! bounceIn from Animate.css 3.7.2, © 2019 Daniel Eden, MIT. See /licenses/animate-css-3.7.2.txt. */
+@keyframes praia-bounce-in {
+  from,
+  20%,
+  40%,
+  60%,
+  80%,
+  to {
+    animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  }
+
+  0% {
+    opacity: 0;
+    transform: scale3d(0.3, 0.3, 0.3);
+  }
+
+  20% {
+    transform: scale3d(1.1, 1.1, 1.1);
+  }
+
+  40% {
+    transform: scale3d(0.9, 0.9, 0.9);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale3d(1.03, 1.03, 1.03);
+  }
+
+  80% {
+    transform: scale3d(0.97, 0.97, 0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale3d(1, 1, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agenda-detalhe[open] { animation: none; }
+}

@@ -6,9 +6,10 @@ import {
   type FormEvent,
 } from "react";
 import { Temporal } from "@js-temporal/polyfill";
-import { Clock3, MapPin } from "lucide-react";
+import { CalendarDays, Camera, ChevronRight, Clock3, Palmtree, Trophy, Utensils, Waves, X } from "lucide-react";
 import { CarregamentoOhana } from "../acesso/CarregamentoOhana";
 import { db, type Viagem } from "../acesso/client";
+import "./agenda-cartoes.css";
 
 type Atividade = {
   id: string;
@@ -32,6 +33,56 @@ const dataHora = (iso: string, fuso: string) =>
 const hora = (iso: string, fuso: string) =>
   localDate(iso, fuso).toPlainTime().toString({ smallestUnit: "minute" });
 
+const icones = [
+  { nome: "Calendário", Icone: CalendarDays },
+  { nome: "Praia", Icone: Palmtree },
+  { nome: "Comida", Icone: Utensils },
+  { nome: "Esporte", Icone: Trophy },
+  { nome: "Foto", Icone: Camera },
+  { nome: "Água", Icone: Waves },
+];
+
+function AtividadeDetalhe({ atividade, fuso, icone, escolherIcone, fechar, editar }: {
+  atividade: Atividade;
+  fuso: string;
+  icone: number;
+  escolherIcone: (valor: number) => void;
+  fechar: () => void;
+  editar?: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const painel = dialog.current;
+    painel?.showModal();
+    return () => painel?.close();
+  }, []);
+  const Icone = icones[icone].Icone;
+
+  return (
+    <dialog className="agenda-detalhe" ref={dialog} aria-labelledby="titulo-atividade"
+      onClose={e => { if (!e.currentTarget.open) fechar(); }}>
+      <header>
+        <span className="agenda-cartao__icone"><Icone size={21} aria-hidden="true" /></span>
+        <h2 id="titulo-atividade">{atividade.titulo}</h2>
+        <form method="dialog"><button aria-label="Fechar detalhes" autoFocus><X size={20} aria-hidden="true" /></button></form>
+      </header>
+      <dl>
+        <dt>Início</dt><dd><time dateTime={atividade.inicio}>{dataHora(atividade.inicio, fuso)}</time></dd>
+        {atividade.termino && <><dt>Término</dt><dd><time dateTime={atividade.termino}>{dataHora(atividade.termino, fuso)}</time></dd></>}
+        {atividade.local && <><dt>Local</dt><dd>{atividade.local}</dd></>}
+        {atividade.observacao && <><dt>Observação</dt><dd>{atividade.observacao}</dd></>}
+      </dl>
+      {atividade.cancelada && <p>Atividade cancelada.</p>}
+      <label>Ícone neste aparelho
+        <select value={icone} onChange={e => escolherIcone(Number(e.target.value))}>
+          {icones.map(({ nome }, i) => <option key={nome} value={i}>{nome}</option>)}
+        </select>
+      </label>
+      {editar && <button className="botao-ohana" type="button" onClick={editar}>Editar</button>}
+    </dialog>
+  );
+}
+
 export function Agenda({ viagem, admin, aberturaInicial }: {
   viagem: Viagem;
   admin: boolean;
@@ -50,7 +101,24 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
         : today;
   });
   const [editor, setEditor] = useState<Atividade | "nova" | null>(null);
-  const [atividadeId, setAtividadeId] = useState("");
+  const [detalheId, setDetalheId] = useState<string>();
+  const [preferencias, setPreferencias] = useState<Record<string, number>>({});
+  const chaveIcone = (id: string) => "praia-icone-atividade-" + id;
+  function iconeDaAtividade(id: string) {
+    let valor = preferencias[id];
+    if (valor === undefined) {
+      try { valor = Number(localStorage.getItem(chaveIcone(id))); }
+      catch { valor = 0; }
+    }
+    return icones[valor] ? valor : 0;
+  }
+
+  function salvarIcone(id: string, valor: number) {
+    if (!icones[valor]) return;
+    setPreferencias(atuais => ({ ...atuais, [id]: valor }));
+    try { localStorage.setItem(chaveIcone(id), String(valor)); }
+    catch { /* A escolha continua disponível durante a sessão. */ }
+  }
   const request = useRef(0);
   const reload = useCallback(async () => {
     const n = ++request.current;
@@ -81,7 +149,9 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
       document.removeEventListener("visibilitychange", visible);
     };
   }, [reload]);
+  const detalhe = rows.find(a => a.id === detalheId);
   const proxima = rows.find((a) => !a.cancelada && Date.parse(a.inicio) > now);
+  const ProximoIcone = proxima ? icones[iconeDaAtividade(proxima.id)].Icone : Clock3;
   const lista = rows.filter(
     (a) => localDate(a.inicio, viagem.fuso).toPlainDate().toString() === dia,
   );
@@ -99,8 +169,7 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
         dia={dia}
         viagem={viagem}
         fechar={() => setEditor(null)}
-        salvo={async (d, id) => {
-          setAtividadeId(id);
+        salvo={async (d) => {
           setDia(d);
           setEditor(null);
           await reload();
@@ -158,17 +227,15 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
             </div>
           )}
           {proxima && (
-            <div className="proxima">
-              <small>
-                <Clock3 size={15} />
-                Próxima atividade
-              </small>
-              <h3>{proxima.titulo}</h3>
-              <span>
-                {dataHora(proxima.inicio, viagem.fuso)}
-                {proxima.local && " · " + proxima.local}
+            <button className="proxima agenda-cartao" type="button" aria-haspopup="dialog" onClick={() => setDetalheId(proxima.id)}>
+              <span className="agenda-cartao__icone"><ProximoIcone size={20} aria-hidden="true" /></span>
+              <span className="agenda-cartao__texto">
+                <small>Próxima atividade</small>
+                <strong>{proxima.titulo}</strong>
+                <time dateTime={proxima.inicio}>{dataHora(proxima.inicio, viagem.fuso)}</time>
               </span>
-            </div>
+              <ChevronRight size={17} aria-hidden="true" />
+            </button>
           )}
           <h3>
             {Temporal.PlainDate.from(dia).toLocaleString("pt-BR", {
@@ -177,35 +244,31 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
               month: "long",
             })}
           </h3>
-          {lista.length > 1 && <label className="seletor-lista">Atividade do dia
-            <select value={lista.find(a => a.id === atividadeId)?.id ?? lista[0].id} onChange={e => setAtividadeId(e.target.value)}>
-              {lista.map(a => <option key={a.id} value={a.id}>{hora(a.inicio, viagem.fuso)} · {a.titulo}</option>)}
-            </select>
-          </label>}
           {lista.length === 0 ? (
             <p className="empty">Dia livre na praia.</p>
           ) : (
-            [lista.find(a => a.id === atividadeId) ?? lista[0]].map((a) => (
-              <article key={a.id} className="atividade ohana-revela" data-cancelada={a.cancelada}>
-                <time dateTime={a.inicio}>{hora(a.inicio, viagem.fuso)}</time>
-                <div>
-                  <h3>{a.titulo}</h3>
-                  {a.termino && <small>Até {dataHora(a.termino, viagem.fuso)}</small>}
-                  {a.cancelada && <strong>Cancelada</strong>}
-                  {a.local && (
-                    <span className="location">
-                      <MapPin size={14} />
-                      {a.local}
+            <div className="agenda-cartoes">
+              {lista.map(a => {
+                const Icone = icones[iconeDaAtividade(a.id)].Icone;
+                return <article key={a.id} className="agenda-cartao-item" data-cancelada={a.cancelada}>
+                  <button className="agenda-cartao" type="button" aria-haspopup="dialog" onClick={() => setDetalheId(a.id)}>
+                    <span className="agenda-cartao__icone"><Icone size={20} aria-hidden="true" /></span>
+                    <span className="agenda-cartao__texto">
+                      <strong>{a.titulo}</strong>
+                      <span><time dateTime={a.inicio}>{hora(a.inicio, viagem.fuso)}</time>{a.cancelada && " · Cancelada"}</span>
                     </span>
-                  )}
-                  {a.observacao && <p>{a.observacao}</p>}
-                  {admin && !a.cancelada && (
-                    <button onClick={() => setEditor(a)}>Editar</button>
-                  )}
-                </div>
-              </article>
-            ))
+                    <ChevronRight size={17} aria-hidden="true" />
+                  </button>
+                </article>;
+              })}
+            </div>
           )}
+          {detalhe && <AtividadeDetalhe key={detalhe.id} atividade={detalhe} fuso={viagem.fuso}
+            icone={iconeDaAtividade(detalhe.id)} escolherIcone={valor => salvarIcone(detalhe.id, valor)}
+            fechar={() => setDetalheId(undefined)} editar={admin && !detalhe.cancelada ? () => {
+              setDetalheId(undefined);
+              setEditor(detalhe);
+            } : undefined} />}
           {admin && (
             <button className="botao-ohana" onClick={() => setEditor("nova")}>
               Adicionar atividade
@@ -228,7 +291,7 @@ function Formulario({
   dia: string;
   viagem: Viagem;
   fechar: () => void;
-  salvo: (dia: string, id: string) => Promise<void>;
+  salvo: (dia: string) => Promise<void>;
 }) {
   const [id] = useState(() => a?.id ?? crypto.randomUUID());
   const [aviso, setAviso] = useState(""),
@@ -274,7 +337,7 @@ function Formulario({
         throw Error(
           "Não foi possível salvar. Confira os dados e atualize a agenda.",
         );
-      await salvo(inicio.slice(0, 10), id);
+      await salvo(inicio.slice(0, 10));
     } catch (err) {
       setAviso(
         err instanceof RangeError
@@ -298,7 +361,7 @@ function Formulario({
       .select("id")
       .single();
     if (r.error) setAviso("Não foi possível cancelar. Tente novamente.");
-    else await salvo(dia, id);
+    else await salvo(dia);
     setBusy(false);
   }
   return (
