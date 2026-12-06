@@ -362,7 +362,8 @@ body:has(.ohana-app) {
   --borda: #dcc5a8;
   --ohana-superficie: #fffbf3;
   --ohana-contorno: #dfc9aa;
-  background: #fee8cc url('/ohana-fundo.webp') center top / max(100%, 56.3svh) auto no-repeat;
+  --ohana-largura-fundo: max(min(100vw, 580px), 56.3svh);
+  background: #fee8cc url('/ohana-fundo.webp') center top / var(--ohana-largura-fundo) auto no-repeat;
 }
 
 .shell .ohana-cabecalho {
@@ -426,6 +427,11 @@ body:has(.ohana-app) {
 .ohana-app .agenda .atividade, .ohana-app .ranking details {
   border-color: var(--ohana-contorno);
   background-color: var(--ohana-superficie);
+}
+
+.ohana-app > main:has(> .agenda) {
+  /* A espuma ocupa até um quarto da largura do fundo, medido a partir do topo. */
+  padding-block-start: max(16px, calc(var(--ohana-largura-fundo) * .25 - 62px));
 }
 
 .ohana-app .folha-titulo {
