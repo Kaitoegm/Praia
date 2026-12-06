@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { Bell, BellRing, Image, X } from "lucide-react";
+import { Image, X } from "lucide-react";
 import type { Pessoa } from "../acesso/client";
 import { apiFotos } from "./fotos";
 import { linkFoto, useAvisosAlbum, type AvisoAlbum } from "./useAvisosAlbum";
@@ -18,6 +18,11 @@ const notas = {
   ativo: "Avisos ativos neste aparelho.",
   erro: "Não foi possível configurar os avisos. Tente novamente.",
 };
+
+function SinoConcha({ tamanho, animado = false }: { tamanho: number; animado?: boolean }) {
+  return <img src="/ohana-concha.webp" width={tamanho} height={tamanho} alt=""
+    className={animado ? "ohana-sino-novo" : undefined} />;
+}
 
 export function Avisos({ id, pessoas, abrirDestino, guia }: {
   id: string;
@@ -158,7 +163,7 @@ export function Avisos({ id, pessoas, abrirDestino, guia }: {
           if (aberto) fechar();
           else { setAberto(true); limparToast(); void atualizar(); }
         }}>
-        <Bell key={toast?.texto ?? "sino"} className={toast ? "ohana-sino-novo" : undefined} size={19} aria-hidden="true" />
+        <SinoConcha key={toast?.texto ?? "sino"} animado={Boolean(toast)} tamanho={38} />
         {novos.length > 0 && <i aria-hidden="true" />}
       </button>
       {aberto && (
@@ -189,7 +194,7 @@ export function Avisos({ id, pessoas, abrirDestino, guia }: {
             {historico.length > 0 && <section><h3>Histórico</h3><ul>{historico.map(item)}</ul></section>}
           </div>
           <footer className="caixa-avisos__aparelho">
-            <span className="caixa-avisos__icone" aria-hidden="true"><BellRing size={19} /></span>
+            <span className="caixa-avisos__icone" aria-hidden="true"><SinoConcha tamanho={34} /></span>
             <p role="status">{notas[push]}</p>
             {(push === "disponivel" || push === "ativando" || push === "erro") &&
               <button className="caixa-avisos__ativar" type="button" aria-label="Ativar no aparelho"
@@ -203,7 +208,7 @@ export function Avisos({ id, pessoas, abrirDestino, guia }: {
         <div role="status">
           <a className="toast-album" href={toast.destino}
             onClick={evento => abrir(evento, toast.destino, toast.id)}>
-            <Bell size={16} aria-hidden="true" />{toast.texto}
+            <SinoConcha tamanho={24} />{toast.texto}
           </a>
         </div>
       )}

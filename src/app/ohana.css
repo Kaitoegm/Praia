@@ -353,19 +353,16 @@ details[open] > summary .ohana-seta { rotate:180deg; }
 .entrada-viajante .capa-entrada img { mask-image:none; }
 .sorteio-selo { border:0; box-shadow:none; background:transparent; }
 
-.shell.ohana-app {
-  --ohana-superficie: #fffcf5;
-  --ohana-contorno: #d7e0d6;
-  background:
-    radial-gradient(ellipse 105% 280px at 12% 0%, #dcefe2 0%, transparent 100%),
-    linear-gradient(165deg, #edf5e9 5%, var(--ohana-superficie) 340px);
+body:has(.ohana-app) {
+  background: #f1dbc0;
 }
 
-.shell.caderno.ohana-app {
-  background:
-    radial-gradient(ellipse 92% 300px at 4% 0%, #dcefe2 0%, transparent 100%),
-    radial-gradient(ellipse 80% 360px at 100% 4%, color-mix(in srgb, var(--tinta, #eab77a) 25%, transparent), transparent),
-    var(--ohana-superficie);
+.shell.ohana-app, .shell.caderno.ohana-app {
+  --papel: #fffaf0;
+  --borda: #dcc5a8;
+  --ohana-superficie: #fffbf3;
+  --ohana-contorno: #dfc9aa;
+  background: #fee8cc url('/ohana-fundo.webp') center top / max(100%, 56.3svh) auto no-repeat;
 }
 
 .shell .ohana-cabecalho {
@@ -374,9 +371,7 @@ details[open] > summary .ohana-seta { rotate:180deg; }
   min-height: calc(64px + env(safe-area-inset-top));
   padding-top: env(safe-area-inset-top);
   border: 0;
-  background:
-    radial-gradient(ellipse 98% 92% at 5% -12%, #fffaf0b3 98%, transparent 100%),
-    radial-gradient(ellipse 78% 95% at 100% -24%, #91cdb947 98%, transparent 100%);
+  background: linear-gradient(90deg, #fffaf0ba, #fffaf027 85%);
 }
 
 .ohana-cabecalho .marca-ohana { flex: none; }
@@ -400,7 +395,7 @@ details[open] > summary .ohana-seta { rotate:180deg; }
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #375d59;
+  color: #244c4c;
   font-size: .75rem;
   font-weight: 600;
 }
@@ -410,8 +405,25 @@ details[open] > summary .ohana-seta { rotate:180deg; }
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #fffaf0d9;
-  box-shadow: inset 0 0 0 1px #315d541c;
+  padding: 0;
+  background: #fffaf066;
+  box-shadow: inset 0 0 0 1px #315d5422;
+}
+
+.ohana-cabecalho .sino i {
+  top: 3px;
+  right: 3px;
+  box-shadow: 0 0 0 2px #fffaf0;
+}
+
+.ohana-app .caixa-avisos {
+  border-color: var(--ohana-contorno);
+}
+
+.ohana-app .entrada-viajante section, .ohana-app .perfil-viajante,
+.ohana-app .agenda .atividade, .ohana-app .ranking details {
+  border-color: var(--ohana-contorno);
+  background-color: var(--ohana-superficie);
 }
 
 .ohana-app .folha-titulo {
