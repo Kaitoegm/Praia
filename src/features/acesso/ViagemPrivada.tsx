@@ -62,6 +62,7 @@ export function ViagemPrivada() {
 }
 function Area({ id }: { id: string }) {
   const [guia, setGuia] = useState(() => sessionStorage.getItem("ohana-guia-pendente") === id);
+  const [atalhoAvisos, setAtalhoAvisos] = useState<{ origem: HTMLButtonElement }>();
   const [viagem, setViagem] = useState<Viagem | null>(null);
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [erro, setErro] = useState(false);
@@ -142,7 +143,7 @@ function Area({ id }: { id: string }) {
           <span className="ohana-cabecalho__nome" aria-hidden="true">Ohana</span>
           <span className="ohana-cabecalho__frase">Férias em família a beira-mar</span>
         </div>
-        <Avisos id={id} pessoas={pessoas} guia={guia} abrirDestino={destino => {
+        <Avisos id={id} pessoas={pessoas} guia={guia} atalho={atalhoAvisos} abrirDestino={destino => {
           if (destino === url) setVisita(n => n + 1);
           if (location.pathname + location.search !== destino) history.pushState(null, "", destino);
           if (guia) mostrar(destino);
@@ -158,7 +159,12 @@ function Area({ id }: { id: string }) {
         ) : !viagem ? (
           aberturaInicial ? <CarregamentoOhana /> : <p role="status">Carregando viagem…</p>
         ) : path === "/perfil" && eu ? (
-          <Perfil pessoa={eu} reload={reload} abrirGuia={() => setGuia(true)} />
+          <Perfil pessoa={eu} reload={reload} abrirGuia={() => setGuia(true)}
+            abrirAvisos={origem => setAtalhoAvisos({ origem })}
+            abrirAlbum={() => {
+              history.pushState(null, "", "/album");
+              navegar("/album");
+            }} />
         ) : path === "/configurar" && eu?.vaga === 1 ? (
           <ConfigurarViagem viagem={viagem} pessoas={pessoas} reload={reload} />
         ) : (

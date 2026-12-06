@@ -1,13 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Camera, Image as Galeria, UserRound } from "lucide-react";
 export function FotoPerfil({
   foto,
   arquivo,
   escolher,
+  identidade,
 }: {
   foto?: string | null;
   arquivo: File | null;
   escolher: (f: File) => void;
+  identidade?: ReactNode;
 }) {
   const [url, setUrl] = useState("");
   useEffect(() => {
@@ -32,6 +34,7 @@ export function FotoPerfil({
           <UserRound size={42} />
         )}
       </div>
+      {identidade}
       {arquivo && <small>{arquivo.name}</small>}
       <div className="escolha-foto">
         {[true, false].map((camera) => (

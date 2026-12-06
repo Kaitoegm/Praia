@@ -74,6 +74,15 @@ test("selecionar nome com foto, trocar pelo perfil e preservar a vaga", async ({
       .setInputFiles("tests/fixtures/fotos/exemplo.heic");
     await p.getByRole("button", { name: "Salvar foto" }).click();
     await expect(p.getByText("Foto de perfil atualizada.")).toBeVisible();
+    await p.setViewportSize({ width: 320, height: 640 });
+    const avisosPerfil = p.getByRole("button", { name: "Avisos no aparelho" });
+    await avisosPerfil.click();
+    await expect(p.getByRole("dialog", { name: "Notificações" })).toBeVisible();
+    await p.keyboard.press("Escape");
+    await expect(avisosPerfil).toBeFocused();
+    await p.screenshot({ path: test.info().outputPath("perfil-320.png"), animations: "disabled" });
+    await p.getByRole("link", { name: "Meu álbum" }).click();
+    await expect(p.getByRole("heading", { name: "Minha coleção" })).toBeVisible();
     await p.getByRole("link", { name: "Jogos", exact: true }).click();
     await expect(
       p.getByRole("img", { name: "Foto de Caio" }),

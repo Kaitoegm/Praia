@@ -24,17 +24,20 @@ function SinoConcha({ tamanho, animado = false }: { tamanho: number; animado?: b
     className={animado ? "ohana-sino-novo" : undefined} />;
 }
 
-export function Avisos({ id, pessoas, abrirDestino, guia }: {
+export function Avisos({ id, pessoas, abrirDestino, guia, atalho }: {
   id: string;
   pessoas: Pessoa[];
   abrirDestino: (destino: string) => void;
   guia: boolean;
+  atalho?: { origem: HTMLButtonElement };
 }) {
   const [miniaturas, setMiniaturas] = useState<Record<number, string>>({});
   const [aberto, setAberto] = useState(false);
   const [push, setPush] = useState<keyof typeof notas>("verificando");
   const sino = useRef<HTMLButtonElement>(null);
   const painel = useRef<HTMLDialogElement>(null);
+  const ultimoAtalho = useRef<typeof atalho>(undefined);
+  const focoAnterior = useRef<HTMLButtonElement>(null);
   const { lista, estado, toast, atualizar, marcar, marcarTodos, naoLido, limparToast } = useAvisosAlbum(id);
   const novos = lista.filter(a => naoLido(a.id));
   const historico = lista.filter(a => !naoLido(a.id));
@@ -54,8 +57,18 @@ export function Avisos({ id, pessoas, abrirDestino, guia }: {
   function fechar() {
     painel.current?.close();
     setAberto(false);
-    sino.current?.focus();
+    (focoAnterior.current?.isConnected ? focoAnterior.current : sino.current)?.focus();
+    focoAnterior.current = null;
   }
+
+  useEffect(() => {
+    if (!atalho || ultimoAtalho.current === atalho) return;
+    ultimoAtalho.current = atalho;
+    focoAnterior.current = atalho.origem;
+    setAberto(true);
+    limparToast();
+    void atualizar();
+  }, [atalho, limparToast, atualizar]);
 
   useEffect(() => {
     const caixa = painel.current;

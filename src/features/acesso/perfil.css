@@ -1,0 +1,112 @@
+.ohana-app .perfil-viajante {
+  display: grid;
+  gap: 12px;
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.perfil-viajante__cartao, .perfil-viajante__atalhos {
+  padding: 12px;
+  border: 1px solid var(--ohana-contorno);
+  border-radius: 20px;
+  background: var(--ohana-superficie);
+}
+
+.perfil-viajante__cartao {
+  background: linear-gradient(155deg, #e2f0e7 0, var(--ohana-superficie) 78%);
+}
+
+.perfil-viajante__cartao .retrato {
+  grid-template-columns: minmax(58px, 76px) minmax(0, 1fr);
+  gap: 10px 14px;
+  align-items: center;
+  justify-items: stretch;
+  margin: 0;
+}
+
+.perfil-viajante__cartao .rosto {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.perfil-viajante__identidade small { color: #315d59; font-weight: 700; }
+.perfil-viajante .perfil-viajante__identidade h1 {
+  margin: 3px 0 0;
+  font: 400 clamp(1.5rem, 7vw, 2.25rem)/1.1 'DM Serif Text', Georgia, serif;
+}
+
+.perfil-viajante__cartao .escolha-foto,
+.perfil-viajante__cartao .retrato > small { grid-column: 1 / -1; }
+.perfil-viajante__cartao .escolha-foto {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.perfil-viajante__cartao .escolha-foto svg { flex: none; }
+.perfil-viajante__cartao .escolha-foto label {
+  min-width: 0;
+  padding: 7px 10px;
+  font-size: .82rem;
+  overflow-wrap: anywhere;
+}
+.perfil-viajante__cartao .retrato > small { overflow-wrap: anywhere; }
+
+.perfil-viajante__editar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.perfil-viajante__editar .acao-perfil { width: auto; }
+.perfil-viajante__status { margin: 8px 0 0; }
+.perfil-viajante__status:empty { margin: 0; }
+.perfil-viajante__status svg { margin-inline-end: 4px; vertical-align: middle; }
+
+.perfil-viajante__atalhos { padding: 2px 10px; }
+.shell main .perfil-viajante__atalhos > :is(a, button) {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 17px;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 46px;
+  padding: 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--marinho);
+  font: 700 .9rem/1.25 'DM Sans', sans-serif;
+  text-align: start;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.shell main .perfil-viajante__atalhos > :is(a, button) + :is(a, button) { border-top: 1px solid #e7dac7; }
+.perfil-viajante__icone {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #e1f0e6;
+  color: #265d57;
+}
+.perfil-viajante__atalhos > :last-child .perfil-viajante__icone { background: #f6e9cf; color: #755521; }
+
+.perfil-viajante > .perfil-viajante__trocar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  gap: 7px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 0;
+  background: transparent;
+  color: #3c5e5e;
+  text-align: start;
+  font-size: .86rem;
+}

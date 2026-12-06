@@ -423,7 +423,7 @@ body:has(.ohana-app) {
   border-color: var(--ohana-contorno);
 }
 
-.ohana-app .entrada-viajante section, .ohana-app .perfil-viajante,
+.ohana-app .entrada-viajante section,
 .ohana-app .agenda .atividade, .ohana-app .ranking details {
   border-color: var(--ohana-contorno);
   background-color: var(--ohana-superficie);
