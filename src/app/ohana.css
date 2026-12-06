@@ -391,7 +391,7 @@ body:has(.ohana-app) {
   letter-spacing: -.035em;
 }
 
-.ohana-cabecalho .ohana-cabecalho__viagem {
+.ohana-cabecalho .ohana-cabecalho__frase {
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;

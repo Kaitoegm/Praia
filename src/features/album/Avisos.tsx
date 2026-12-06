@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { Image, X } from "lucide-react";
+import { CheckCheck, Image, X } from "lucide-react";
 import type { Pessoa } from "../acesso/client";
 import { apiFotos } from "./fotos";
 import { linkFoto, useAvisosAlbum, type AvisoAlbum } from "./useAvisosAlbum";
@@ -186,7 +186,13 @@ export function Avisos({ id, pessoas, abrirDestino, guia }: {
               <section>
                 <div className="caixa-avisos__grupo">
                   <h3>Não lidos</h3>
-                  <button type="button" onClick={() => { marcarTodos(); painel.current?.querySelector<HTMLButtonElement>("header button")?.focus(); }}>Marcar tudo como lido</button>
+                  <button className="caixa-avisos__marcar" type="button" onClick={() => {
+                    marcarTodos();
+                    painel.current?.querySelector<HTMLButtonElement>("header button")?.focus();
+                  }}>
+                    <CheckCheck size={17} aria-hidden="true" />
+                    <span>Marcar tudo como lido</span>
+                  </button>
                 </div>
                 <ul>{novos.map(item)}</ul>
               </section>

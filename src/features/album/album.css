@@ -72,6 +72,22 @@ body:has(.caderno){background:linear-gradient(90deg,#f1ece3e8,#f4eee5d4),url('/p
 .caixa-avisos h3 { font-size: 1rem; }
 .caixa-avisos header button { flex: 0 0 44px; display: grid; place-items: center; }
 .caixa-avisos__grupo { flex-wrap: wrap; }
+.caixa-avisos__marcar {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  margin-inline-start: auto;
+  padding: 6px 12px;
+  border: 1px solid #b8d3c6;
+  border-radius: 999px;
+  background: #e3f1e8;
+  color: #235852;
+  font: 700 .8rem/1.25 'DM Sans', sans-serif;
+  text-align: start;
+}
+.caixa-avisos__marcar svg { flex: none; }
+.caixa-avisos__marcar:hover { background: #d2e9dd; }
 .caixa-avisos__lista { padding: 4px 16px 12px; }
 .caixa-avisos ul { list-style: none; margin: 0 0 12px; padding: 0; }
 .caixa-avisos li a {

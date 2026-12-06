@@ -140,7 +140,7 @@ function Area({ id }: { id: string }) {
         <Marca />
         <div className="ohana-cabecalho__identidade">
           <span className="ohana-cabecalho__nome" aria-hidden="true">Ohana</span>
-          {viagem?.nome && <span className="ohana-cabecalho__viagem">{viagem.nome}</span>}
+          <span className="ohana-cabecalho__frase">Férias em família a beira-mar</span>
         </div>
         <Avisos id={id} pessoas={pessoas} guia={guia} abrirDestino={destino => {
           if (destino === url) setVisita(n => n + 1);
