@@ -125,19 +125,6 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
         aberturaInicial ? <CarregamentoOhana /> : <p role="status">Carregando atividades…</p>
       ) : (
         <>
-          {proxima && (
-            <div className="proxima">
-              <small>
-                <Clock3 size={15} />
-                Próxima atividade
-              </small>
-              <h3>{proxima.titulo}</h3>
-              <span>
-                {dataHora(proxima.inicio, viagem.fuso)}
-                {proxima.local && " · " + proxima.local}
-              </span>
-            </div>
-          )}
           {duracao > 7 ? (
             <label>
               Dia da viagem
@@ -168,6 +155,19 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
                   <strong>{d.day}</strong>
                 </button>
               ))}
+            </div>
+          )}
+          {proxima && (
+            <div className="proxima">
+              <small>
+                <Clock3 size={15} />
+                Próxima atividade
+              </small>
+              <h3>{proxima.titulo}</h3>
+              <span>
+                {dataHora(proxima.inicio, viagem.fuso)}
+                {proxima.local && " · " + proxima.local}
+              </span>
             </div>
           )}
           <h3>
