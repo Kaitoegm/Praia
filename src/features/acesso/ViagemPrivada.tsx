@@ -45,7 +45,7 @@ export function ViagemPrivada() {
   }, [identidade]);
   return (
     <div className="shell ohana-app">
-      {(!identidade || sorteio === identidade) && <header className="brand ohana-cabecalho">
+      {(identidade && sorteio === identidade) && <header className="brand ohana-cabecalho">
         <Marca />
         <span className="ohana-cabecalho__nome" aria-hidden="true">Ohana</span>
       </header>}

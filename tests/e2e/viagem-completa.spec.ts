@@ -13,7 +13,8 @@ test('dois viajantes acompanham a mesma foto e o aviso da viagem',async({browser
       expect((await f.admin.from('convites_viajante').insert({hash:createHash('sha256').update(token).digest('hex'),viagem_id:f.viagem,organizador:admin})).error).toBeNull()
       const p=await (admin?iphone:browser).newPage(devices[admin?'iPhone 13':'Pixel 7'])
       await p.goto(base+'/entrar#convite='+token)
-      await p.getByLabel('Seu nome').selectOption(admin?'1':'2')
+      await p.getByRole('button',{name:'Selecione seu nome'}).click()
+      await p.getByRole('button',{name:admin?'Ana':'Bia',exact:true}).click()
       await p.getByRole('button',{name:'Entrar na viagem'}).click()
       await p.getByRole('link',{name:'Álbum',exact:true}).click()
       return p

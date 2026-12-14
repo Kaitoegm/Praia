@@ -1,3 +1,4 @@
+import { CalendarDays, Camera, ChevronDown, Trophy, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { db } from "./client";
 import { FotoPerfil } from "./FotoPerfil";
@@ -8,6 +9,7 @@ export function Entrada({ primeiroPerfil }: { primeiroPerfil: (id: string) => vo
     [foto, setFoto] = useState<File | null>(null),
     [aviso, setAviso] = useState(""),
     [busy, setBusy] = useState(false);
+  const [listaAberta, setListaAberta] = useState(false);
   const [acesso, setAcesso] = useState(() => new URLSearchParams(location.hash.slice(1)).get("acesso"));
   useEffect(() => {
     function receberLink() {
@@ -84,23 +86,17 @@ export function Entrada({ primeiroPerfil }: { primeiroPerfil: (id: string) => vo
   }
   if (!acesso && pessoa && !pessoa.cadastrado && apresentada !== pessoa.vaga) {
     return <section className="primeira-entrada">
-      <img src="/ohana-marca.webp" width="104" height="104"
-        alt="Selo OHANA com tucano, flor tropical e ondas do mar" />
       <h1>Bem-vindo ao OHANA, {pessoa.nome}!</h1>
-      <p>O tucano, as ondas e a ideia de família inspiraram a marca do nosso encontro à beira-mar.</p>
-      <ul>
-        <li><strong>Agenda</strong> Horários e atividades da viagem.</li>
-        <li><strong>Jogos</strong> Missões, pontos e ranking da família.</li>
-        <li><strong>Álbum</strong> Nove espaços para suas fotos na cor sorteada.</li>
+      <img className="historia-marca-imagem" src="/ohana-historia-da-marca.webp" width="1024" height="1024"
+        alt="Ilustração da marca OHANA, inspirada no tucano, nas ondas e na família." />
+      <ul className="atalhos-primeira-entrada">
+        <li><CalendarDays aria-hidden="true"/><strong>Agenda</strong><span>Horários da viagem</span></li>
+        <li><Trophy aria-hidden="true"/><strong>Jogos</strong><span>Missões e ranking</span></li>
+        <li><Camera aria-hidden="true"/><strong>Álbum</strong><span>9 fotos da sua cor</span></li>
       </ul>
       <p><strong>Os três primeiros colocados no ranking ganham um prêmio!</strong></p>
       <button className="botao-ohana" onClick={() => setApresentada(pessoa.vaga)}>Continuar</button>
       <button className="botao-ohana botao-ohana--secundario" onClick={() => setVaga("")}>Trocar nome</button>
-      <details className="historia-marca">
-        <summary>Conheça a inspiração da marca</summary>
-        <img src="/ohana-historia-da-marca.webp" width="1024" height="1024" loading="lazy"
-          alt="Prancha de criação do OHANA. Setas ligam o bico do tucano e as ondas à ideia de reunir a família à beira-mar." />
-      </details>
     </section>;
   }
   return (
@@ -115,25 +111,30 @@ export function Entrada({ primeiroPerfil }: { primeiroPerfil: (id: string) => vo
           <button disabled={busy} onClick={() => { setAcesso(null); setAviso(""); }}>Voltar para a lista</button>
         </> : <>
         <h2>Quem é o viajante?</h2>
-        <label>
-          Seu nome
-          <select
-            value={vaga}
-            onChange={(e) => {
-              setVaga(e.target.value);
-              setFoto(null);
-              setAviso("");
-            }}
-          >
-            <option value="">Selecione seu nome</option>
-            {lista.map((p) => (
-              <option key={p.vaga} value={p.vaga}>
-                {p.nome}
-                {p.vaga === 1 ? " · organizador" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
+        <button type="button" className="viajantes-abrir" aria-expanded={listaAberta}
+          aria-controls="lista-viajantes" disabled={busy || !lista.length}
+          onClick={() => setListaAberta(aberta => !aberta)}>
+          <UserRound size={18} aria-hidden="true"/>
+          <span>{pessoa?.nome ?? "Selecione seu nome"}</span>
+          <ChevronDown size={18} aria-hidden="true"/>
+        </button>
+        <ul id="lista-viajantes" className="viajantes-lista" hidden={!listaAberta}>
+          {lista.map(p => (
+            <li key={p.vaga}>
+              <button type="button" aria-pressed={p.vaga === pessoa?.vaga}
+                onClick={() => {
+                  setVaga(String(p.vaga));
+                  setListaAberta(false);
+                  setFoto(null);
+                  setSenhaJuan("");
+                  setAviso("");
+                }}>
+                <span aria-hidden="true">{p.nome.slice(0,1)}</span>
+                <strong>{p.nome}</strong>
+              </button>
+            </li>
+          ))}
+        </ul>
         {pessoa?.exigeSenha && <label>Senha do organizador
           <input type="password" inputMode="numeric" autoComplete="current-password" value={senhaJuan} onChange={e => setSenhaJuan(e.target.value)} />
         </label>}

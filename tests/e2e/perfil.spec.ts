@@ -24,7 +24,9 @@ test("selecionar nome com foto, trocar pelo perfil e preservar a vaga", async ({
       if (new URL(req.url()).searchParams.get("colecao") === "familia") buscasFamilia++;
     });
     await p.goto(base + "/entrar#convite=" + token);
-    await p.getByLabel("Seu nome").selectOption("3");
+    await p.getByRole("button",{name:"Selecione seu nome"}).click();
+    await p.getByRole("button",{name:"Caio",exact:true}).click();
+    await expect(p.getByRole("img",{name:/Ilustração da marca OHANA/})).toBeVisible();
     await expect(p.getByText("Os três primeiros colocados no ranking ganham um prêmio!")).toBeVisible();
     await p.addStyleTag({content:".primeira-entrada { font-size: 1.5rem }"});
     await p.setViewportSize({width:320,height:568});
@@ -99,17 +101,20 @@ test("selecionar nome com foto, trocar pelo perfil e preservar a vaga", async ({
     ).not.toHaveAttribute("src", anterior!);
     const outro = await browser.newPage();
     await outro.goto(base + "/entrar#convite=" + token);
-    await outro.getByLabel("Seu nome").selectOption("1");
+    await outro.getByRole("button",{name:"Selecione seu nome"}).click();
+    await outro.getByRole("button",{name:"Ana",exact:true}).click();
     await expect(outro.getByLabel("Senha do organizador")).toBeVisible();
     const negado = await outro.request.post(base + "/api/perfil?vaga=1");
     expect(negado.status()).toBe(403);
-    await outro.getByLabel("Seu nome").selectOption("3");
+    await outro.getByRole("button",{name:"Ana",exact:true}).click();
+    await outro.getByRole("button",{name:"Caio",exact:true}).click();
     await outro.getByRole("button", { name: "Entrar na viagem" }).click();
     await outro.getByRole("link", { name: "Perfil", exact: true }).click();
     await expect(outro.getByRole("heading", {name: "Caio", exact:true})).toBeVisible();
     await p.evaluate((key) => localStorage.removeItem(key), f.storageKey);
     await p.goto(base + "/entrar");
-    await p.getByLabel("Seu nome").selectOption("3");
+    await p.getByRole("button",{name:"Selecione seu nome"}).click();
+    await p.getByRole("button",{name:"Caio",exact:true}).click();
     await p.getByRole("button", { name: "Entrar na viagem" }).click();
     await expect(
       p.getByRole("link", { name: "Perfil", exact: true }),
