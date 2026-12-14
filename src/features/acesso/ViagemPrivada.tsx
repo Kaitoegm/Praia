@@ -16,6 +16,7 @@ import { ConfigurarViagem } from "../viagem/ConfigurarViagem";
 import { RoletaCor } from "./RoletaCor";
 
 const GuiaTucano = lazy(() => import("./GuiaTucano").then(m => ({default:m.GuiaTucano})));
+const RoletaFrase = lazy(() => import("../jogos/RoletaFrase").then(m => ({ default: m.RoletaFrase })));
 const carregarAgenda = () => import("../agenda/Agenda");
 const Agenda = lazy(() => carregarAgenda().then(m => ({ default: m.Agenda })));
 
@@ -68,6 +69,8 @@ function Area({ id }: { id: string }) {
   const [atalhoAvisos, setAtalhoAvisos] = useState<{ origem: HTMLButtonElement }>();
   const [viagem, setViagem] = useState<Viagem | null>(null);
   const { frase, publicar } = usarFraseDiaria(viagem);
+  const chaveRoleta = frase?.sorteado ? `ohana-frase-vista:${id}:${frase.dia}` : null;
+  const [roletaVista, setRoletaVista] = useState<string>();
   const [fotoDaMissao, setFotoDaMissao] = useState<File>();
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [erro, setErro] = useState(false);
@@ -222,6 +225,13 @@ function Area({ id }: { id: string }) {
           </a>
         ))}
       </nav>
+      {!guia && frase && chaveRoleta && roletaVista !== chaveRoleta &&
+        !localStorage.getItem(chaveRoleta) && <Suspense fallback={null}>
+          <RoletaFrase key={chaveRoleta} frase={frase} fechar={() => {
+            localStorage.setItem(chaveRoleta, "1");
+            setRoletaVista(chaveRoleta);
+          }} />
+        </Suspense>}
       {guia && <Suspense fallback={null}><GuiaTucano abrirTela={destino => {
         if (location.pathname + location.search !== destino) history.pushState(null, "", destino);
         mostrar(destino);

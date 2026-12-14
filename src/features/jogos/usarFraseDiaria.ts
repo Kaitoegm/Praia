@@ -2,7 +2,7 @@ import { Temporal } from "@js-temporal/polyfill";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { db, type Viagem } from "../acesso/client";
 
-export type FraseDiaria = { dia: string; texto: string | null; autor: string | null; minha_vez: boolean };
+export type FraseDiaria = { dia: string; texto: string | null; autor: string | null; minha_vez: boolean; sorteado?: string; vaga_sorteada?: number; inscritos?: { vaga: number; nome: string }[] };
 
 export function diaDaViagem(fuso: string) {
   return Temporal.Now.plainDateISO(fuso).toString();

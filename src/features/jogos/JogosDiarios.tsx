@@ -292,6 +292,7 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
           ) : !erro && <p>As missões ficam disponíveis durante a viagem.</p>}
         {retorno && <p role="status">{retorno}</p>}
       </section>
+      {frase?.sorteado && frase.dia === dia && <p>{frase.sorteado} escolhe a frase de hoje.</p>}
       {frase?.minha_vez && frase.dia === dia && (
         frase.texto && diaDaEdicao !== frase.dia ? (
           <div className="jogos-diarios__frase-publicada">

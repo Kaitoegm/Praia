@@ -20,7 +20,12 @@ test("família vê a frase e a foto da missão, e o ranking registra crédito e 
       await ctx.addInitScript(({ key, session }) => localStorage.setItem(key, JSON.stringify(session)),
         { key: f.storageKey, session: cred.session });
       const p = await ctx.newPage();
-      await p.goto(base + "/jogos");
+      await p.goto(base + "/agenda");
+      const roleta = p.getByRole("dialog", { name: "Roleta da frase do dia" });
+      await expect(roleta).toContainText(fraseOrg.data.sorteado + " escolhe a frase de hoje.");
+      await roleta.getByRole("button", { name: "Continuar" }).click();
+      await p.getByRole("link", { name: "Jogos", exact: true }).click();
+      await expect(roleta).toHaveCount(0);
       await expect(p.getByRole("heading", { name: "Missão do dia" })).toBeVisible();
       return p;
     };
