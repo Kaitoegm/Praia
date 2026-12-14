@@ -543,8 +543,6 @@ body:has(.ohana-app) {
   .viajantes-abrir svg:last-child { transition:rotate 150ms ease-out; }
 }
 
-.shell.ohana-app:has(.entrada-viajante),
-.shell.ohana-app:has(.primeira-entrada) { background:#fff8e9; }
 .primeira-entrada .historia-marca-imagem {
   width:100%; height:auto; max-height:34dvh; object-fit:contain; border-radius:12px;
 }
