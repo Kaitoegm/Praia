@@ -509,3 +509,14 @@ body:has(.ohana-app) {
 .primeira-entrada li { padding:6px 10px; display:block; }
 .primeira-entrada li strong { margin-right:.4em; }
 .primeira-entrada button { margin:0 5px 5px 0; }
+
+.historia-marca { margin-top:8px; }
+.historia-marca summary { cursor:pointer; padding-block:10px; font-weight:600; }
+.primeira-entrada .historia-marca img { width:100%; height:auto; border-radius:12px; }
+@media (prefers-reduced-motion:no-preference) {
+  .entrada-animada .capa-entrada,
+  .primeira-entrada > img { animation:ohana-revelar 190ms ease-out both; }
+  .entrada-animada > section,
+  .primeira-entrada > ul { animation:ohana-revelar 180ms 35ms ease-out both; }
+  .historia-marca[open] img { animation:ohana-revelar 150ms ease-out both; }
+}

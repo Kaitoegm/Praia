@@ -96,10 +96,15 @@ export function Entrada({ primeiroPerfil }: { primeiroPerfil: (id: string) => vo
       <p><strong>Os três primeiros colocados no ranking ganham um prêmio!</strong></p>
       <button className="botao-ohana" onClick={() => setApresentada(pessoa.vaga)}>Continuar</button>
       <button className="botao-ohana botao-ohana--secundario" onClick={() => setVaga("")}>Trocar nome</button>
+      <details className="historia-marca">
+        <summary>Conheça a inspiração da marca</summary>
+        <img src="/ohana-historia-da-marca.webp" width="1024" height="1024" loading="lazy"
+          alt="Prancha de criação do OHANA. Setas ligam o bico do tucano e as ondas à ideia de reunir a família à beira-mar." />
+      </details>
     </section>;
   }
   return (
-    <div className="entrada-viajante">
+    <div className="entrada-viajante entrada-animada">
       <header className="capa-entrada">
         <h1><img src="/ohana-marca.webp" alt="OHANA" /></h1>
       </header>
