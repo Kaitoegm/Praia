@@ -556,5 +556,3 @@ body:has(.ohana-app) {
 .primeira-entrada .atalhos-primeira-entrada span { margin:0; font-size:.8em; }
 
 .historia-marca { margin:12px 0; }
-.historia-marca a { display:grid; justify-items:center; gap:6px; }
-.historia-marca a span { display:grid; align-items:center; min-height:44px; }
