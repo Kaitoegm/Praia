@@ -2,11 +2,12 @@
 
 ## Gamificação de Jogos
 
-- [ ] Vincular o projeto Supabase de produção do **Praia** ao ambiente Codex. Confirmar o destino e a autenticação pelo segredo `SUPABASE_ACCESS_TOKEN` nas configurações do ambiente.
-- [ ] Atualizar a branch `jogos/gamificacao` com a versão atual da `main` e repetir os testes afetados pela integração.
-- [ ] Conferir o histórico remoto e a simulação de aplicação. A migração prevista é `supabase/migrations/20261206000100_gamificacao.sql`, validada no banco local. Ela cria o armazenamento privado das fotos das missões e as operações da frase diária, das missões e dos pontos.
-- [ ] Aplicar a migração confirmada ao Supabase de produção do Praia. Verificar o histórico remoto, integrar a branch à `main` e confirmar na Vercel que a frase, as fotos compartilhadas e o ranking estão disponíveis.
+- [x] Confirmar pelo conector o projeto de produção Praia (`edorqyyrthajrgbcfcvr`).
+- [x] Integrar a implementação de `jogos/gamificacao` à main, preservando as telas atuais.
+- [x] Confirmar a migração `supabase/migrations/20261206000100_gamificacao.sql` no histórico de produção como `20261214115422` (`gamificacao`).
+- [x] Concluir o reset aprovado em 14/12/2026, preservando viagem, nomes, convites e atividades. O registro é histórico.
 
 ## Ícones da Agenda
 
+- [x] Mostrar o seletor local apenas para o organizador.
 - [ ] Avaliar a sincronização entre aparelhos quando retomarmos o Supabase. A escolha do ícone já funciona e fica salva no aparelho. Para um ícone compartilhado pela viagem, ainda é preciso definir a regra de edição e implementar a persistência. Essa melhoria não bloqueia a Agenda atual.

@@ -134,7 +134,12 @@ test("agenda compartilhada no fuso do destino", async ({ browser }) => {
       path: test.info().outputPath("agenda-familiar.png"),
       fullPage: true,
     });
-    await expect(family.getByRole("button", { name: "Editar" })).toHaveCount(0);
+    await family.locator("article").first().getByRole("button").click();
+    const detalheFamiliar = family.getByRole("dialog", {name:"Jantar"});
+    await expect(detalheFamiliar).toBeVisible();
+    await expect(detalheFamiliar.getByLabel("Ícone neste aparelho")).toHaveCount(0);
+    await expect(detalheFamiliar.getByRole("button", {name:"Editar"})).toHaveCount(0);
+    await family.keyboard.press("Escape");
     const data = {
       id: crypto.randomUUID(),
       viagem_id: viagem,

@@ -46,7 +46,7 @@ function AtividadeDetalhe({ atividade, fuso, icone, escolherIcone, fechar, edita
   atividade: Atividade;
   fuso: string;
   icone: number;
-  escolherIcone: (valor: number) => void;
+  escolherIcone?: (valor: number) => void;
   fechar: () => void;
   editar?: () => void;
 }) {
@@ -73,11 +73,11 @@ function AtividadeDetalhe({ atividade, fuso, icone, escolherIcone, fechar, edita
         {atividade.observacao && <><dt>Observação</dt><dd>{atividade.observacao}</dd></>}
       </dl>
       {atividade.cancelada && <p>Atividade cancelada.</p>}
-      <label>Ícone neste aparelho
+      {escolherIcone && <label>Ícone neste aparelho
         <select value={icone} onChange={e => escolherIcone(Number(e.target.value))}>
           {icones.map(({ nome }, i) => <option key={nome} value={i}>{nome}</option>)}
         </select>
-      </label>
+      </label>}
       {editar && <button className="botao-ohana" type="button" onClick={editar}>Editar</button>}
     </dialog>
   );
@@ -257,7 +257,7 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
             </div>
           )}
           {detalhe && <AtividadeDetalhe key={detalhe.id} atividade={detalhe} fuso={viagem.fuso}
-            icone={iconeDaAtividade(detalhe.id)} escolherIcone={valor => salvarIcone(detalhe.id, valor)}
+            icone={iconeDaAtividade(detalhe.id)} escolherIcone={admin ? valor => salvarIcone(detalhe.id, valor) : undefined}
             fechar={() => setDetalheId(undefined)} editar={admin && !detalhe.cancelada ? () => {
               setDetalheId(undefined);
               setEditor(detalhe);
