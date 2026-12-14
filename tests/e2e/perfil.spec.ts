@@ -25,6 +25,11 @@ test("selecionar nome com foto, trocar pelo perfil e preservar a vaga", async ({
     });
     await p.goto(base + "/entrar#convite=" + token);
     await p.getByLabel("Seu nome").selectOption("3");
+    await expect(p.getByText("Os três primeiros colocados no ranking ganham um prêmio!")).toBeVisible();
+    await p.addStyleTag({content:".primeira-entrada { font-size: 1.5rem }"});
+    await p.setViewportSize({width:320,height:568});
+    expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await p.getByRole("button",{name:"Continuar",exact:true}).click();
     await expect(
       p.getByRole("button", { name: "Entrar na viagem" }),
     ).toBeDisabled();
@@ -58,15 +63,19 @@ test("selecionar nome com foto, trocar pelo perfil e preservar a vaga", async ({
     await expect(p).toHaveURL(/\/album$/);
     await expect(p.getByRole("heading", {name: /^Sua cor é .+/})).toBeVisible();
     await p.getByRole("link", { name: "Jogos", exact: true }).click();
+    await p.getByRole("button", { name: "Ranking", exact: true }).click();
     expect(buscasFamilia).toBeGreaterThan(0);
     const inicioDocumento = await p.evaluate(() => performance.timeOrigin);
     const anterior = await p
       .getByRole("img", { name: "Foto de Caio" })
       .getAttribute("src");
     await p.getByRole("link", { name: "Perfil", exact: true }).click();
+    await expect(p.getByRole("link", {name:"Perfil", exact:true})).toHaveAttribute("aria-current","page",{timeout:650});
     await p.goBack();
+    await expect(p.getByRole("link", {name:"Jogos", exact:true})).toHaveAttribute("aria-current","page",{timeout:650});
     await expect(p.getByRole("heading", { name: "Ranking dos jogos" })).toBeVisible();
     await p.goForward();
+    await expect(p.getByRole("link", {name:"Perfil", exact:true})).toHaveAttribute("aria-current","page",{timeout:650});
     await expect(p.getByLabel("Tirar foto")).toBeAttached();
     expect(await p.evaluate(() => performance.timeOrigin)).toBe(inicioDocumento);
     await p
@@ -84,6 +93,7 @@ test("selecionar nome com foto, trocar pelo perfil e preservar a vaga", async ({
     await p.getByRole("link", { name: "Meu álbum" }).click();
     await expect(p.getByRole("heading", { name: "Minha coleção" })).toBeVisible();
     await p.getByRole("link", { name: "Jogos", exact: true }).click();
+    await p.getByRole("button", { name: "Ranking", exact: true }).click();
     await expect(
       p.getByRole("img", { name: "Foto de Caio" }),
     ).not.toHaveAttribute("src", anterior!);

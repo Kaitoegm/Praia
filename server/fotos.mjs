@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { localSettings } from "../scripts/supabase-local.mjs";
 import { limite, processar } from "./imagens.mjs";
 import { assinaturaValida, entregar, vapid } from "./avisos.mjs";
+import { acaoDeMissao, fotosDeMissoes } from "./missoes.mjs";
 
 let client;
 export function banco() {
@@ -99,6 +100,8 @@ export async function fotos(req, res) {
       auth = await db.auth.getUser(token);
     if (auth.error || !auth.data.user) throw falha(401, "Sessão expirada.");
     const autor_id = auth.data.user.id;
+    if (acaoDeMissao(url.searchParams.get("acao")))
+      return await fotosDeMissoes({ db, autor: autor_id, req, url, enviar, lerBytes: max => dados(req, max) });
     if (url.searchParams.get("acao") === "push") {
       const membro = await db
         .from("participantes")

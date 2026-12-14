@@ -314,28 +314,6 @@ details[open] > summary .ohana-seta { rotate:180deg; }
   .botao-ohana:active, .shell button:enabled:not(.marinho-foto):active, .shell nav a:active { transform:none; }
 }
 
-/* As cristas mantêm altura moderada mesmo em telas altas. */
-.ondas-navegacao {
-  position:fixed; inset:0; z-index:5; overflow:hidden; pointer-events:none;
-  animation:ondas-fim 1650ms linear;
-}
-.ondas-navegacao i {
-  position:absolute; inset:0 0 auto; height:calc(100% + 68px);
-  color:#F8A48F;
-  transform:translateY(100%);
-  animation:onda-navegar 1450ms both;
-}
-.ondas-navegacao i:nth-child(2) { color:#F3C979; animation-delay:100ms; }
-.ondas-navegacao i:nth-child(3) { color:#E97B6F; animation-delay:200ms; }
-.ondas-navegacao svg { display:block; width:100%; height:clamp(38px, 8dvh, 64px); }
-.ondas-navegacao i::after { content:""; position:absolute; inset:clamp(38px, 8dvh, 64px) 0 0; background:currentColor; }
-@keyframes onda-navegar {
-  0% { transform:translateY(100%); animation-timing-function:cubic-bezier(.4,0,.22,1); }
-  44% { transform:translateY(-66px); animation-timing-function:cubic-bezier(.45,0,.42,1); }
-  100% { transform:translateY(-105%); }
-}
-@keyframes ondas-fim { from, to { opacity:1; } }
-@media (prefers-reduced-motion:reduce) { .ondas-navegacao { visibility:hidden; } }
 
 .marinho-livro > .virada-turn { position:absolute; inset:0; z-index:3; pointer-events:none; background:#f3eae0; }
 .virada-turn[data-espelhado=true], .virada-turn[data-espelhado=true] .marinho-folha { scale:-1 1; }
@@ -506,3 +484,28 @@ body:has(.ohana-app) {
     padding-block: 0;
   }
 }
+
+.ohana-cabecalho .frase-publicada {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ohana-cabecalho .frase-publicada small {
+  display: block;
+  color: #315954;
+  font-size: .7rem;
+}
+
+.ranking__bonus {
+  grid-column: 3 / -1;
+  color: #386b60;
+}
+
+.primeira-entrada { max-width:420px; margin:8px auto; padding:16px; background:#fff8e9; border:1px solid #e5c99e; border-radius:20px; overflow-wrap:anywhere; }
+.primeira-entrada img { display:block; margin:auto; }
+.primeira-entrada h1 { font-size:1.65em; line-height:1.12; }
+.primeira-entrada ul { padding:0; display:grid; gap:5px; }
+.primeira-entrada li { padding:6px 10px; display:block; }
+.primeira-entrada li strong { margin-right:.4em; }
+.primeira-entrada button { margin:0 5px 5px 0; }

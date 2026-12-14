@@ -2,7 +2,7 @@ import { UserRound } from "lucide-react";
 import { arteDaCor } from "./cores";
 import { LivroAlbum, type CapituloFamilia } from "./LivroAlbum";
 import { flushSync } from "react-dom";
-import { chavesDosRascunhos } from "./rascunhos";
+import { chavesDosRascunhos, lerRascunho, salvarRascunho } from "./rascunhos";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Camera,
@@ -25,10 +25,14 @@ export function MinhaCor({
   usuario,
   pessoas,
   minhaVaga,
+  fotoDaMissao,
+  limparFotoDaMissao,
 }: {
   usuario: string;
   pessoas: Pessoa[];
   minhaVaga: number;
+  fotoDaMissao?: File;
+  limparFotoDaMissao: () => void;
 }) {
   const [missao, setMissao] = useState<Missao | null>(null),
     [erro, setErro] = useState("");
@@ -58,6 +62,8 @@ export function MinhaCor({
   const [recadoSalvar, setRecadoSalvar] = useState("");
   const fotoDoAviso = useRef(new URLSearchParams(location.search).get("foto"));
   const camera = useRef<HTMLInputElement>(null);
+  const importando = useRef(false);
+  const [erroImportacao, setErroImportacao] = useState("");
   const [rascunhos, setRascunhos] = useState<IDBValidKey[]>([]);
   const [fotos, setFotos] = useState<VagaFoto[]>([]);
   const [editando, setEditando] = useState<VagaFoto | null>(null);
@@ -181,8 +187,29 @@ export function MinhaCor({
     pessoas.find((p) => p.vaga === v)?.nome ?? "Familiar";
   const indice = compartilhadas.findIndex((f) => chave(f) === aberta),
     ampliada = compartilhadas[indice];
+  async function importar(v: VagaFoto, arquivo: File) {
+    if (importando.current) return;
+    importando.current = true;
+    setErroImportacao("");
+    try {
+      const id = usuario + ":" + v.posicao;
+      if (await lerRascunho(id) && !window.confirm("Substituir o rascunho desta moldura pela foto da missão?")) return;
+      await salvarRascunho(id, {
+        arquivo, legenda: "Foto da missão", versao: v.versao,
+        tentativa: crypto.randomUUID(), criado: Date.now(),
+      }, true);
+      limparFotoDaMissao();
+      setEditando(v);
+    } catch {
+      setErroImportacao("Não foi possível preparar a foto da missão nesta moldura. Tente novamente.");
+    } finally {
+      importando.current = false;
+    }
+  }
+
   function abrir(v: VagaFoto) {
     if (familia) return setAberta(chave(v));
+    if (fotoDaMissao) { void importar(v, fotoDaMissao); return; }
     if (v.foto || rascunhos.includes(usuario + ":" + v.posicao)) return setEditando(v);
     flushSync(() => setEditando(v));
   }
@@ -202,6 +229,11 @@ export function MinhaCor({
           <img src="/selo-orla.webp" width="92" height="95" alt="" />
         </header>
       )}
+      {!familia && fotoDaMissao && <p role="status">
+        Escolha uma moldura para a foto da missão.{" "}
+        <button type="button" onClick={() => { limparFotoDaMissao(); setErroImportacao(""); }}>Cancelar</button>
+      </p>}
+      {!familia && erroImportacao && <p role="alert">{erroImportacao}</p>}
       {familia && recadoAviso && <p role="status">{recadoAviso}</p>}
       {erro && (
         <p role="alert">

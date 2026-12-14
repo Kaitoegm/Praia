@@ -56,6 +56,7 @@ test("agenda compartilhada no fuso do destino", async ({ browser }) => {
         email,
         token: link.data.properties!.email_otp,
       });
+      expect(login.error).toBeNull();
       const ctx = await browser.newContext({
         viewport: { width: 390, height: 800 },
         timezoneId,
@@ -67,7 +68,7 @@ test("agenda compartilhada no fuso do destino", async ({ browser }) => {
         {
           key:
             "sb-" + new URL(env.API_URL).hostname.split(".")[0] + "-auth-token",
-          session: login.data.session,
+          session: { ...login.data.session, expires_at: Date.parse("2027-01-17T03:00:00Z") / 1000 },
         },
       );
       const page = await ctx.newPage();
@@ -102,7 +103,7 @@ test("agenda compartilhada no fuso do destino", async ({ browser }) => {
     });
     try {
       await navegacao.getByRole("link", { name: "Agenda" }).click();
-      await expect(page.locator(".ondas-navegacao")).toHaveCount(1);
+      await expect(navegacao.getByRole("link", {name:"Agenda"})).toHaveAttribute("aria-current","page",{timeout:650});
       await expect(page.getByText("Carregando atividades…")).toBeVisible();
       await expect(page.getByRole("status", { name: "Abrindo sua viagem" })).toHaveCount(0);
     } finally {

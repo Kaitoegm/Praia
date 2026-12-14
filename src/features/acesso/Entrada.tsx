@@ -54,6 +54,7 @@ export function Entrada({ primeiroPerfil }: { primeiroPerfil: (id: string) => vo
       ativa = false;
     };
   }, [acesso]);
+  const [apresentada, setApresentada] = useState<number>();
   const [senhaJuan, setSenhaJuan] = useState("");
   async function entrar() {
     setBusy(true);
@@ -80,6 +81,22 @@ export function Entrada({ primeiroPerfil }: { primeiroPerfil: (id: string) => vo
     } finally {
       setBusy(false);
     }
+  }
+  if (!acesso && pessoa && !pessoa.cadastrado && apresentada !== pessoa.vaga) {
+    return <section className="primeira-entrada">
+      <img src="/ohana-marca.webp" width="104" height="104"
+        alt="Selo OHANA com tucano, flor tropical e ondas do mar" />
+      <h1>Bem-vindo ao OHANA, {pessoa.nome}!</h1>
+      <p>O tucano, as ondas e a ideia de família inspiraram a marca do nosso encontro à beira-mar.</p>
+      <ul>
+        <li><strong>Agenda</strong> Horários e atividades da viagem.</li>
+        <li><strong>Jogos</strong> Missões, pontos e ranking da família.</li>
+        <li><strong>Álbum</strong> Nove espaços para suas fotos na cor sorteada.</li>
+      </ul>
+      <p><strong>Os três primeiros colocados no ranking ganham um prêmio!</strong></p>
+      <button className="botao-ohana" onClick={() => setApresentada(pessoa.vaga)}>Continuar</button>
+      <button className="botao-ohana botao-ohana--secundario" onClick={() => setVaga("")}>Trocar nome</button>
+    </section>;
   }
   return (
     <div className="entrada-viajante">

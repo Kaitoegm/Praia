@@ -24,11 +24,11 @@ type Resultado = {
     instante: string;
   }[];
 };
-export function classificar(pessoas: Pessoa[], rodadas: Resultado[]) {
+export function classificar(pessoas: Pessoa[], rodadas: Resultado[], missoes: Record<number, number> = {}) {
   const lista = pessoas
     .map((p) => ({
       ...p,
-      total: rodadas.reduce((s, r) => s + (r.pontos[p.vaga] ?? 0), 0),
+      total: rodadas.reduce((s, r) => s + (r.pontos[p.vaga] ?? 0), missoes[p.vaga] ?? 0),
     }))
     .sort(
       (a, b) =>
@@ -54,6 +54,7 @@ export function Ranking({
   const [rows, setRows] = useState<Resultado[] | null>(null),
     [erro, setErro] = useState(""),
     [status, setStatus] = useState("");
+  const [missoes, setMissoes] = useState<Record<number, number>>({});
   const [nova, setNova] = useState(() => new URLSearchParams(location.search).has("nova"));
   function voltarAoRanking() {
     history.replaceState(null, "", "/ranking");
@@ -72,8 +73,11 @@ export function Ranking({
   const seq = useRef(0);
   const reload = useCallback(async () => {
     const n = ++seq.current;
-    const { data, error } = await db.rpc("historico_jogos");
+    const [{ data, error }, bonus] = await Promise.all([
+      db.rpc("historico_jogos"), db.rpc("pontos_das_missoes"),
+    ]);
     if (n !== seq.current) return;
+    if (!bonus.error) setMissoes(bonus.data ?? {});
     if (error) setErro("Não foi possível atualizar os resultados.");
     else {
       if (JSON.stringify(ultimaLeitura.current) !== JSON.stringify(data)) {
@@ -89,10 +93,12 @@ export function Ranking({
     const refresh = () => {
       if (!document.hidden) void reload();
     };
+    const timer = window.setInterval(refresh, 20000);
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       seq.current++;
+      window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
@@ -126,7 +132,7 @@ export function Ranking({
     );
   }
   const inscritos = pessoas.filter((p) => p.usuario_id && p.avatar);
-  const anterior = classificar(inscritos, anteriorRows);
+  const anterior = classificar(inscritos, anteriorRows, missoes);
   const porPagina = 4;
   const paginas = Math.ceil(inscritos.length / porPagina);
   const inicio = Math.max(0, Math.min(grupo, paginas - 1)) * porPagina;
@@ -173,7 +179,7 @@ export function Ranking({
             </select>
           </label>}
           <ol className="placar" aria-label="Classificação">
-            {classificar(inscritos, rows).slice(inicio, inicio + porPagina).map((p) => (
+            {classificar(inscritos, rows, missoes).slice(inicio, inicio + porPagina).map((p) => (
               <li key={p.vaga + ":" + p.total + ":" + p.posicao}
                 data-atualizado={anterior.some(a => a.vaga === p.vaga && (a.total !== p.total || a.posicao !== p.posicao))}
                 data-lider={p.posicao === 1 && p.total > 0}>
@@ -184,6 +190,7 @@ export function Ranking({
                   {p.vaga === eu?.vaga ? " · Você" : ""}
                 </strong>
                 <span className="pontos">{p.total} pts</span>
+                {missoes[p.vaga] > 0 && <small className="ranking__bonus">+{missoes[p.vaga]} das missões</small>}
               </li>
             ))}
           </ol>

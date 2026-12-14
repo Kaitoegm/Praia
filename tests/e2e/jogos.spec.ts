@@ -13,6 +13,7 @@ test("organizador joga, revisa e corrige uma rodada no celular", async ({
       { key: storageKey, session: org.session },
     );
     await page.goto("http://127.0.0.1:4174/jogos");
+    await page.getByRole("button", { name: "Ranking", exact: true }).click();
     await expect(
       page.getByText("O primeiro jogo ainda vai começar."),
     ).toBeVisible();
