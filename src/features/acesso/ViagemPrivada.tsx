@@ -1,6 +1,6 @@
 import { Settings } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { CalendarDays, Camera, Trophy, UserRound } from "lucide-react";
+import { CalendarDays, Camera, Gamepad2, Trophy, UserRound } from "lucide-react";
 import { Marca } from "../../app/Marca";
 import { Perfil } from "./Perfil";
 import { db, type Pessoa, type Viagem } from "./client";
@@ -171,8 +171,8 @@ function Area({ id }: { id: string }) {
             ) : telaJogos ? (
               <>
                 <div className="ohana-jogos-modos" role="group" aria-label="Modo de Jogos">
-                  <button type="button" aria-pressed={path === "/jogos"} onClick={() => abrirJogos("/jogos")}>Jogos</button>
-                  <button type="button" aria-pressed={path === "/ranking"} onClick={() => abrirJogos("/ranking")}>Ranking</button>
+                  <button type="button" aria-pressed={path === "/jogos"} onClick={() => abrirJogos("/jogos")}><Gamepad2 size={19} aria-hidden="true"/><span>Jogos</span></button>
+                  <button type="button" aria-pressed={path === "/ranking"} onClick={() => abrirJogos("/ranking")}><Trophy size={18} aria-hidden="true"/><span>Ranking</span></button>
                 </div>
                 {path === "/ranking" ? <Ranking pessoas={pessoas} eu={eu} fuso={viagem.fuso} /> :
                   <JogosDiarios viagem={viagem} pessoas={pessoas} eu={eu} frase={frase} publicarFrase={publicar}
