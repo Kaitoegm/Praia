@@ -44,8 +44,8 @@ test('dois viajantes acompanham a mesma foto e o aviso da viagem',async({browser
     expect((await download).suggestedFilename()).toBe("ohana-1-1.jpg");
     await familiar.getByRole('button',{name:'Fechar foto'}).click()
     await familiar.getByRole('button',{name:'Notificações',exact:true}).click()
-    await expect(familiar.locator('.caixa-avisos>a')).toHaveCount(1)
-    await familiar.locator('.caixa-avisos>a').click();
+    await expect(familiar.getByRole('dialog',{name:'Notificações'}).getByRole('link',{name:/Ana adicionou uma foto/})).toHaveCount(1)
+    await familiar.getByRole('dialog',{name:'Notificações'}).getByRole('link',{name:/Ana adicionou uma foto/}).click();
     await expect(familiar.getByRole('dialog').getByText('Primeiro dia de praia')).toBeVisible();
     await familiar.close()
   }finally{
