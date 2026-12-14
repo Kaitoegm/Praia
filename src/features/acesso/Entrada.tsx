@@ -88,13 +88,12 @@ export function Entrada({ primeiroPerfil }: { primeiroPerfil: (id: string) => vo
     return <section className="primeira-entrada">
       <h1>Bem-vindo ao OHANA, {pessoa.nome}!</h1>
       <figure className="historia-marca">
-        <img className="historia-marca-imagem" src="/ohana-inspiracao.webp" width="700" height="700"
-          alt="Ilustração da marca OHANA com tucano, flor coral e onda turquesa" />
-        <figcaption>
-          <span><strong>Tucano</strong> O bico dá personalidade à marca.</span>
-          <span><strong>Onda</strong> O mar lembra nossas férias na praia.</span>
-          <span><strong>Ohana</strong> A família é a inspiração que une os dois.</span>
-        </figcaption>
+        <a href="/ohana-inspiracao-quadrinhos.webp" target="_blank" rel="noopener"
+          aria-label="Ampliar a arte da marca em nova aba">
+          <img className="historia-marca-imagem" src="/ohana-inspiracao-quadrinhos.webp" width="1272" height="937"
+            alt="Ilustração da marca OHANA com três quadrinhos sobre o tucano, a onda do mar e a família." />
+          <span>Ampliar imagem</span>
+        </a>
       </figure>
       <ul className="atalhos-primeira-entrada">
         <li><CalendarDays aria-hidden="true"/><strong>Agenda</strong><span>Horários da viagem</span></li>

@@ -544,7 +544,7 @@ body:has(.ohana-app) {
 }
 
 .primeira-entrada .historia-marca-imagem {
-  width:min(100%, 340px); height:auto; object-fit:contain;
+  width:100%; height:auto; object-fit:contain;
 }
 .primeira-entrada .atalhos-primeira-entrada { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .primeira-entrada .atalhos-primeira-entrada li {
@@ -556,5 +556,5 @@ body:has(.ohana-app) {
 .primeira-entrada .atalhos-primeira-entrada span { margin:0; font-size:.8em; }
 
 .historia-marca { margin:12px 0; }
-.historia-marca figcaption { display:grid; gap:6px; margin-top:8px; line-height:1.4; }
-.historia-marca figcaption strong { color:var(--mar); margin-right:.25em; }
+.historia-marca a { display:grid; justify-items:center; gap:6px; }
+.historia-marca a span { display:grid; align-items:center; min-height:44px; }
