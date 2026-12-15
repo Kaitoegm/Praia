@@ -1,0 +1,15 @@
+export const formatos: Record<string, { fotos?: string[]; texto?: string; palpite?: string }> = {
+  "Cena de filme": { texto: "Qual é o filme?", palpite: "Adivinhe o filme" },
+  "Castelo impossível": {},
+  "Gigante de bolso": {},
+  "Álbum de família, versão praia": { fotos: ["Foto antiga"] },
+  "Capa de disco": { texto: "Nome da banda" },
+  "Objeto com cara": { texto: "Nome do personagem" },
+  "História em três cliques": { fotos: ["Problema", "Final surpresa"] },
+  "A mesma pose, do seu jeito": {},
+  "Propaganda de chinelo": { texto: "Slogan" },
+  "Caça ao zoom": { fotos: ["Foto do objeto inteiro"], palpite: "Adivinhe que objeto é esse?" },
+  "Para onde foi o chinelo?": { fotos: ["Foto revelando o esconderijo"], palpite: "Onde está o chinelo?" },
+  "Jornal urgente da praia": { texto: "Manchete" },
+  "Museu de férias": { texto: "Título e descrição da peça" },
+};

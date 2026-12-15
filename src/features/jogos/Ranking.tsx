@@ -186,7 +186,7 @@ export function Ranking({
                 <b>{p.posicao}º</b>
                 {p.avatar?<img className="avatar-ranking" src={p.avatar} alt={'Foto de '+p.nome}/>:<span className="avatar-ranking iniciais" aria-hidden="true">{p.nome.slice(0,1)}</span>}
                 <strong>
-                  {p.nome}
+                  <a href={"/perfil/" + p.vaga}>{p.nome}</a>
                   {p.vaga === eu?.vaga ? " · Você" : ""}
                 </strong>
                 <span className="pontos">{p.total} pts</span>
