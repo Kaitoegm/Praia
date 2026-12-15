@@ -177,6 +177,10 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!arquivo || !missao || enviando) return;
+    if (arquivo.size > 15 * 1024 * 1024) {
+      setRetorno("Escolha uma foto de até 15 MB.");
+      return;
+    }
     const formulario = new FormData(e.currentTarget);
     setEnviando(true);
     setRetorno("");
@@ -324,8 +328,9 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
                   {missao.titulo === "Caça ao zoom" && zoomAutomatico && <label>Zoom
                     <select name="zoom"><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select>
                   </label>}
-                  {!(missao.titulo === "Caça ao zoom" && zoomAutomatico) && formatos[missao.titulo]?.fotos?.map(rotulo => <label key={rotulo}>{rotulo}
-                    <input name="complemento-foto" type="file" accept="image/*" required disabled={enviando} />
+                  {!(missao.titulo === "Caça ao zoom" && zoomAutomatico) && formatos[missao.titulo]?.fotos?.map(rotulo => <label className="jogos-diarios__seletor" key={rotulo}>
+                    <Camera size={18} aria-hidden="true" /><span>{rotulo}</span>
+                    <input name="complemento-foto" aria-label={rotulo} type="file" accept="image/*" required disabled={enviando} />
                   </label>)}
                   {formatos[missao.titulo]?.texto && <label>{formatos[missao.titulo].texto}
                     <input name="complemento" maxLength={500} required disabled={enviando} />
@@ -393,7 +398,7 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
           <p>{nome(aberta.vaga)} · {formatarDia(aberta.dia)} · {aberta.pontos} pts</p>
           {imagem ? <img src={imagem} alt={`Foto de ${nome(aberta.vaga)} na missão ${aberta.titulo}`} /> :
             !erroFoto && <p role="status">Carregando foto…</p>}
-          <a className="botao-ohana" href={"/feed?missao=" + aberta.id}>Ver comentários no feed</a>
+          <a className="botao-ohana" href={"/feed?missao=" + aberta.id} aria-label="Ver publicação e comentários da missão">Ver comentários no feed</a>
           {aberta.retirada_em && <p><strong>Pontos retirados.</strong> {aberta.motivo}</p>}
           {erroFoto && <p role="alert">{erroFoto}</p>}
           {aberta.vaga === eu?.vaga && imagem && <button className="botao-ohana" type="button"
