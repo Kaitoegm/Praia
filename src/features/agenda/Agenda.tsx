@@ -185,13 +185,14 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
         </div>
         <img src="/selo-orla.webp" width="64" height="66" alt="" />
       </header>
-      {erro ? (
+      {erro && (
         <p role="alert">
           Não foi possível atualizar a agenda.{" "}
           <button onClick={reload}>Tentar novamente</button>
         </p>
-      ) : !loaded ? (
-        aberturaInicial ? <CarregamentoOhana /> : <p role="status">Carregando atividades…</p>
+      )}
+      {!loaded ? (
+        !erro && (aberturaInicial ? <CarregamentoOhana /> : <p role="status">Carregando atividades…</p>)
       ) : (
         <>
           {duracao > 7 ? (
@@ -394,7 +395,7 @@ function Formulario({
           <textarea name="observacao" defaultValue={a?.observacao} />
         </label>
         {aviso && <p role="alert">{aviso}</p>}
-        <button disabled={busy}>Salvar atividade</button>
+        <button disabled={busy}>{busy ? "Salvando…" : "Salvar atividade"}</button>
         <button disabled={busy} type="button" onClick={fechar}>
           Voltar à agenda
         </button>
