@@ -20,6 +20,7 @@ export function Perfil({
     [busy, setBusy] = useState(false),
     [msg, setMsg] = useState("");
   async function salvar() {
+    if (busy) return;
     setBusy(true);
     try {
       if (!foto || foto.size > 15 * 1024 * 1024)
@@ -47,6 +48,7 @@ export function Perfil({
   }
 
   async function trocarViajante() {
+    if (busy) return;
     if (foto && !window.confirm("Trocar de viajante e descartar a foto de perfil selecionada?")) return;
     setBusy(true);
     try {
@@ -62,7 +64,7 @@ export function Perfil({
   return (
     <section className="perfil-viajante" aria-labelledby="nome-do-viajante">
       <div className="perfil-viajante__cartao">
-        <FotoPerfil foto={pessoa.avatar} arquivo={foto} escolher={setFoto}
+        <FotoPerfil foto={pessoa.avatar} arquivo={foto} ocupado={busy} escolher={arquivo => { setFoto(arquivo); setMsg(""); }}
           identidade={<div className="perfil-viajante__identidade">
             <small>Meu perfil</small>
             <h1 id="nome-do-viajante">{pessoa.nome}</h1>
@@ -71,7 +73,7 @@ export function Perfil({
           <button className="acao-perfil" type="button" disabled={busy} onClick={salvar}>
             {busy ? "Salvando…" : "Salvar foto"}
           </button>
-          <button type="button" disabled={busy} onClick={() => setFoto(null)}>Cancelar</button>
+          <button type="button" disabled={busy} onClick={() => { setFoto(null); setMsg(""); }}>Cancelar</button>
         </div>}
         <p className="perfil-viajante__status" role="status">
           {msg === "Foto de perfil atualizada." && <Check size={17} aria-hidden="true" />}{msg}
