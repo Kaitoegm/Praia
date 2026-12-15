@@ -1,3 +1,4 @@
+import { formatos } from "./formatos";
 import { Camera, ChevronRight, CircleCheck, Image as IconeFoto, Sparkles, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { db, type Pessoa, type Viagem } from "../acesso/client";
@@ -29,22 +30,24 @@ type Registro = {
 const formatarDia = (dia: string) => new Date(dia + "T12:00:00Z")
   .toLocaleDateString("pt-BR", { day: "numeric", month: "short", timeZone: "UTC" });
 
-async function prepararFoto(foto: File) {
+async function prepararFoto(foto: File, zoom = 1, converter = false) {
   // Mantém a requisição abaixo do limite da hospedagem para fotos de câmera grandes.
-  if (foto.size <= 4 * 1024 * 1024) return foto;
+  if (zoom === 1 && !converter && foto.size <= 4 * 1024 * 1024) return foto;
   if (foto.size > 15 * 1024 * 1024) throw new Error("Escolha uma foto de até 15 MB.");
   try {
     const imagem = await createImageBitmap(foto);
     try {
-      const escala = Math.min(1, 1800 / Math.max(imagem.width, imagem.height));
+      const largura = imagem.width / zoom;
+      const altura = imagem.height / zoom;
+      const escala = Math.min(1, 1800 / Math.max(largura, altura));
       const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(imagem.width * escala));
-      canvas.height = Math.max(1, Math.round(imagem.height * escala));
+      canvas.width = Math.max(1, Math.round(largura * escala));
+      canvas.height = Math.max(1, Math.round(altura * escala));
       const desenho = canvas.getContext("2d", { alpha: false });
       if (!desenho) throw Error();
       desenho.fillStyle = "#fff";
       desenho.fillRect(0, 0, canvas.width, canvas.height);
-      desenho.drawImage(imagem, 0, 0, canvas.width, canvas.height);
+      desenho.drawImage(imagem, (imagem.width - largura) / 2, (imagem.height - altura) / 2, largura, altura, 0, 0, canvas.width, canvas.height);
       const reduzida = await new Promise<Blob | null>(ok => canvas.toBlob(ok, "image/jpeg", .85));
       if (!reduzida || reduzida.size > 4 * 1024 * 1024) throw Error();
       return reduzida;
@@ -160,13 +163,41 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
     }
   }
 
+  const [zoomAutomatico, setZoomAutomatico] = useState(false);
+  const [parceiros, setParceiros] = useState<string[]>([]);
+  useEffect(() => {
+    let atual = true;
+    setParceiros([]);
+    if (missao?.id && formatos[missao.titulo]) void db.rpc("missao_parceiros", { p_missao: missao.id }).then(({data}) => {
+      if (atual) setParceiros(data ?? []);
+    });
+    return () => { atual = false; };
+  }, [missao?.id, missao?.titulo]);
+
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!arquivo || !missao || enviando) return;
+    const formulario = new FormData(e.currentTarget);
     setEnviando(true);
     setRetorno("");
     try {
-      const foto = await prepararFoto(arquivo);
+      const usarZoom = missao.titulo === "Caça ao zoom" && zoomAutomatico;
+      const foto = await prepararFoto(arquivo, usarZoom ? Number(formulario.get("zoom")) : 1);
+      if (formatos[missao.titulo]) {
+        const caminhos: string[] = [];
+        for (const adicional of usarZoom ? [arquivo] : formulario.getAll("complemento-foto")) {
+          if (!(adicional instanceof File) || !adicional.size || !eu?.usuario_id) throw Error("Selecione todas as fotos da missão.");
+          const caminho = eu.usuario_id + "/" + crypto.randomUUID();
+          const imagem = await prepararFoto(adicional, 1, true);
+          const { error } = await db.storage.from("feed-privado").upload(caminho, imagem, { contentType: "image/jpeg" });
+          if (error) throw error;
+          caminhos.push(caminho);
+        }
+        const { error } = await db.rpc("preparar_missao_feed", {
+          p_missao: missao.id, p_complemento: formulario.get("complemento") ?? "", p_fotos: caminhos,
+        });
+        if (error) throw error;
+      }
       await apiFotos(`?acao=enviar-missao&id=${missao.id}`, foto);
       setArquivo(undefined);
       setRetorno("Foto compartilhada em Jogos.");
@@ -272,6 +303,7 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
                 <span className="jogos-diarios__pontos">{missao.concluida ? `${missao.pontos} pts` : "+5 pts"}</span>
               </div>
               <p>{missao.instrucao}</p>
+              {parceiros.length > 0 && <p>Com {parceiros.join(", ")}</p>}
               {missao.referencia && <img className="jogos-diarios__referencia" src={missao.referencia} alt="Referência visual da missão" />}
               {missao.concluida ? (
                 <p className="jogos-diarios__concluida"><CircleCheck size={19} aria-hidden="true" />
@@ -285,6 +317,19 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
                     <input type="file" aria-label="Escolher foto da missão" accept="image/*,.heic,.heif"
                       disabled={enviando} onChange={e => setArquivo(e.currentTarget.files?.[0])} />
                   </label>
+                  {missao.titulo === "Caça ao zoom" && <label>
+                    <input type="checkbox" checked={zoomAutomatico} onChange={evento => setZoomAutomatico(evento.currentTarget.checked)} />
+                    Usar uma foto e aplicar zoom no centro
+                  </label>}
+                  {missao.titulo === "Caça ao zoom" && zoomAutomatico && <label>Zoom
+                    <select name="zoom"><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select>
+                  </label>}
+                  {!(missao.titulo === "Caça ao zoom" && zoomAutomatico) && formatos[missao.titulo]?.fotos?.map(rotulo => <label key={rotulo}>{rotulo}
+                    <input name="complemento-foto" type="file" accept="image/*" required disabled={enviando} />
+                  </label>)}
+                  {formatos[missao.titulo]?.texto && <label>{formatos[missao.titulo].texto}
+                    <input name="complemento" maxLength={500} required disabled={enviando} />
+                  </label>}
                   {arquivo && <button className="botao-ohana" disabled={enviando}>{enviando ? "Enviando…" : "Enviar foto e concluir"}</button>}
                 </form>
               )}
@@ -348,6 +393,7 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
           <p>{nome(aberta.vaga)} · {formatarDia(aberta.dia)} · {aberta.pontos} pts</p>
           {imagem ? <img src={imagem} alt={`Foto de ${nome(aberta.vaga)} na missão ${aberta.titulo}`} /> :
             !erroFoto && <p role="status">Carregando foto…</p>}
+          <a className="botao-ohana" href={"/feed?missao=" + aberta.id}>Ver comentários no feed</a>
           {aberta.retirada_em && <p><strong>Pontos retirados.</strong> {aberta.motivo}</p>}
           {erroFoto && <p role="alert">{erroFoto}</p>}
           {aberta.vaga === eu?.vaga && imagem && <button className="botao-ohana" type="button"
