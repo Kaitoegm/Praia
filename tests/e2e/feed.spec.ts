@@ -18,9 +18,9 @@ test("família vota, comenta e abre o perfil pelo feed no celular", async ({ bro
     await expect(pagina.getByRole("button", {name:"Coral · 1"})).toBeVisible();
     await pagina.getByRole("button", {name:"Comentários",exact:true}).click();
     await pagina.getByRole("textbox", {name:"Comentário"}).fill("Cor de pôr do sol");
-    await pagina.getByRole("button", {name:"Enviar",exact:true}).click();
+    await pagina.getByRole("button", {name:"Enviar comentário",exact:true}).click();
     await expect(pagina.getByText("Cor de pôr do sol")).toBeVisible();
-    await pagina.getByRole("link", {name:"Ana"}).click();
+    await pagina.getByRole("link", {name:"Ana",exact:true}).click();
     await expect(pagina.getByRole("heading", {name:"Ana"})).toBeVisible();
     await expect.poll(() => pagina.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
