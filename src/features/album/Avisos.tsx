@@ -1,3 +1,4 @@
+import { db } from "../acesso/client";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { CheckCheck, Image, X } from "lucide-react";
 import type { Pessoa } from "../acesso/client";
@@ -31,6 +32,27 @@ export function Avisos({ id, pessoas, abrirDestino, guia, atalho }: {
   guia: boolean;
   atalho?: { origem: HTMLButtonElement };
 }) {
+  const [feed, setFeed] = useState<{ id: string; post: string; nome: string; tipo: string; criado_em: string }[]>([]);
+  const chaveFeed = "ohana-feed-lido:" + id;
+  const [lidoFeed, setLidoFeed] = useState(() => localStorage.getItem(chaveFeed) ?? "");
+  const novoFeed = feed.some(aviso => aviso.criado_em > lidoFeed);
+  useEffect(() => {
+    let ativo = true;
+    const atualizarFeed = async () => {
+      if (document.hidden) return;
+      const { data } = await db.rpc("feed_avisos");
+      if (ativo && data) setFeed(data);
+    };
+    void atualizarFeed();
+    const timer = window.setInterval(atualizarFeed, 20000);
+    document.addEventListener("visibilitychange", atualizarFeed);
+    return () => {
+      ativo = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", atualizarFeed);
+    };
+  }, [id]);
+
   const [miniaturas, setMiniaturas] = useState<Record<number, string>>({});
   const [aberto, setAberto] = useState(false);
   const [push, setPush] = useState<keyof typeof notas>("verificando");
@@ -171,13 +193,13 @@ export function Avisos({ id, pessoas, abrirDestino, guia, atalho }: {
       <button ref={sino} className="sino" data-guia="avisos"
         aria-label="Notificações" aria-expanded={aberto}
         aria-controls={aberto ? "painel-avisos" : undefined}
-        aria-description={novos.length ? "Há avisos não lidos" : undefined}
+        aria-description={(novos.length || novoFeed) ? "Há avisos não lidos" : undefined}
         onClick={() => {
           if (aberto) fechar();
           else { setAberto(true); limparToast(); void atualizar(); }
         }}>
         <SinoConcha key={toast?.texto ?? "sino"} animado={Boolean(toast)} tamanho={50} />
-        {novos.length > 0 && <i aria-hidden="true" />}
+        {(novos.length > 0 || novoFeed) && <i aria-hidden="true" />}
       </button>
       {aberto && (
         <dialog ref={painel} id="painel-avisos" className="caixa-avisos" aria-labelledby="titulo-avisos"
@@ -194,7 +216,16 @@ export function Avisos({ id, pessoas, abrirDestino, guia, atalho }: {
           <div className="caixa-avisos__lista">
             {estado === "carregando" && <p role="status">Carregando avisos…</p>}
             {estado === "erro" && <p role="status">Não foi possível atualizar os avisos. <button type="button" onClick={atualizar}>Tentar novamente</button></p>}
-            {estado === "pronto" && !lista.length && <p>As novas fotos da família aparecem aqui.</p>}
+            {feed.length > 0 && <section><h3>Feed da Família</h3><ul>
+              {feed.map(aviso => <li key={aviso.id}><button type="button" onClick={() => {
+                const ultima = feed[0].criado_em;
+                setLidoFeed(ultima);
+                localStorage.setItem(chaveFeed, ultima);
+                fechar();
+                abrirDestino("/feed/" + aviso.post);
+              }}>{aviso.nome} {aviso.tipo === "foto" ? "publicou uma foto" : "comentou na sua publicação"}</button></li>)}
+            </ul></section>}
+            {estado === "pronto" && !lista.length && !feed.length && <p>As novas fotos da família aparecem aqui.</p>}
             {novos.length > 0 && (
               <section>
                 <div className="caixa-avisos__grupo">
