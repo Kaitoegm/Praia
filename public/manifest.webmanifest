@@ -1,1 +1,15 @@
-{"name":"OHANA","short_name":"OHANA","lang":"pt-BR","start_url":"/album","display":"standalone","background_color":"#fff8e9","theme_color":"#fff8e9","icons":[{"src":"/ohana-192.png","sizes":"192x192","type":"image/png"},{"src":"/ohana-512.png","sizes":"512x512","type":"image/png"}]}
+{
+  "id": "/album",
+  "name": "OHANA",
+  "short_name": "OHANA",
+  "lang": "pt-BR",
+  "start_url": "/feed",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff8e9",
+  "theme_color": "#fff8e9",
+  "icons": [
+    { "src": "/ohana-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/ohana-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
