@@ -5,12 +5,15 @@ export function FotoPerfil({
   arquivo,
   escolher,
   identidade,
+  ocupado = false,
 }: {
   foto?: string | null;
   arquivo: File | null;
   escolher: (f: File) => void;
   identidade?: ReactNode;
+  ocupado?: boolean;
 }) {
+  const [falhou, setFalhou] = useState<string>();
   const [url, setUrl] = useState("");
   useEffect(() => {
     if (!arquivo) {
@@ -19,16 +22,18 @@ export function FotoPerfil({
     }
     const s = URL.createObjectURL(arquivo);
     setUrl(s);
-    return () => URL.revokeObjectURL(s);
+    const imagem = url || foto;
+  return () => URL.revokeObjectURL(s);
   }, [arquivo]);
+  const imagem = url || foto;
   return (
     <div className="retrato">
       <div className="rosto">
-        {url || foto ? (
+        {imagem && imagem !== falhou ? (
           <img
             alt="Foto de perfil"
-            src={url || foto!}
-            onError={() => setUrl("")}
+            src={imagem}
+            onError={() => setFalhou(imagem)}
           />
         ) : (
           <UserRound size={42} />
@@ -44,6 +49,7 @@ export function FotoPerfil({
             <input
               aria-label={camera ? "Tirar foto" : "Escolher da galeria"}
               type="file"
+              disabled={ocupado}
               capture={camera ? "user" : undefined}
               accept="image/*,.heic,.heif"
               onChange={(e) => {
