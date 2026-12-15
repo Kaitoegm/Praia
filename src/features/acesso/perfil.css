@@ -110,3 +110,7 @@
   text-align: start;
   font-size: .86rem;
 }
+.perfil-viajante :is(a,button):focus-visible,.perfil-viajante .escolha-foto label:focus-within {
+  outline:2px solid #93603b;outline-offset:2px;
+}
+.perfil-viajante__status { overflow-wrap:anywhere; }
