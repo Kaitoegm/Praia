@@ -1,6 +1,6 @@
 import { Settings } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { CalendarDays, Camera, Gamepad2, Trophy, UserRound } from "lucide-react";
+import { CalendarDays, Camera, House, Gamepad2, Trophy, UserRound } from "lucide-react";
 import { Marca } from "../../app/Marca";
 import { Perfil } from "./Perfil";
 import { db, type Pessoa, type Viagem } from "./client";
@@ -15,6 +15,7 @@ import { ConfigurarViagem } from "../viagem/ConfigurarViagem";
 
 import { RoletaCor } from "./RoletaCor";
 
+const Feed = lazy(() => import("../feed/Feed").then(m => ({ default: m.Feed })));
 const GuiaTucano = lazy(() => import("./GuiaTucano").then(m => ({default:m.GuiaTucano})));
 const RoletaFrase = lazy(() => import("../jogos/RoletaFrase").then(m => ({ default: m.RoletaFrase })));
 const carregarAgenda = () => import("../agenda/Agenda");
@@ -42,7 +43,7 @@ export function ViagemPrivada() {
   }, []);
   useEffect(() => {
     if (identidade && location.pathname === "/entrar")
-      location.replace("/agenda");
+      location.replace("/feed");
   }, [identidade]);
   return (
     <div className="shell ohana-app">
@@ -126,6 +127,7 @@ function Area({ id }: { id: string }) {
     mostrar(destino);
   }
   const abas = [
+    { path: "/feed", label: "Início", Icon: House },
     { path: "/agenda", label: "Agenda", Icon: CalendarDays },
     { path: "/jogos", label: "Jogos", Icon: Trophy },
     { path: "/album", label: "Álbum", Icon: Camera },
@@ -167,7 +169,13 @@ function Area({ id }: { id: string }) {
           <ConfigurarViagem viagem={viagem} pessoas={pessoas} reload={reload} />
         ) : (
           <>
-            {path === "/agenda" || path === "/" ? (
+            {eu && (path === "/" || /^\/(feed(?:\/[\w-]+)?|perfil\/\d+)$/.test(path)) ? (
+              <Suspense fallback={<p role="status">Carregando publicações…</p>}>
+                <Feed key={path} pessoas={pessoas} eu={eu}
+                  vaga={path.startsWith("/perfil/") ? Number(path.split("/")[2]) : undefined}
+                  postId={path.startsWith("/feed/") ? path.split("/")[2] : undefined} />
+              </Suspense>
+            ) : path === "/agenda" ? (
               <Suspense fallback={aberturaInicial ? <CarregamentoOhana /> : <p role="status">Carregando agenda…</p>}>
                 <Agenda viagem={viagem} admin={eu?.vaga === 1} aberturaInicial={aberturaInicial} />
               </Suspense>
@@ -218,7 +226,7 @@ function Area({ id }: { id: string }) {
               if (Date.now() - ultimaConsulta.current > 30000) void reload();
             }}
             key={href}
-            aria-current={path === href || (href === "/jogos" && telaJogos) ? "page" : undefined}
+            aria-current={path === href || path.startsWith(href + "/") || (href === "/feed" && path === "/") || (href === "/jogos" && telaJogos) ? "page" : undefined}
           >
             <span className="ohana-abas__icone"><Icon size={20} aria-hidden="true" /></span>
             {label}
