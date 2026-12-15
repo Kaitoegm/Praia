@@ -1,0 +1,21 @@
+.ohana-feed {display:grid; gap:1rem; max-width:38rem; margin:auto; padding-bottom:1rem}
+.feed-topo,.feed-cartao header,.feed-cartao header a,.feed-acoes,.feed-missao {display:flex; align-items:center; gap:.5rem; flex-wrap:wrap}
+.feed-topo h1,.feed-cartao header a:first-child {margin:0; margin-inline-end:auto}
+.feed-missao,.feed-cartao {background:#fff9ec; border:1px solid #dcc4a2; border-radius:1rem; padding:.85rem}
+.feed-missao span {margin-inline-start:auto}
+.feed-lista,.feed-form,.feed-opcoes {display:grid; gap:.8rem}
+.feed-avatar {display:inline-grid; place-items:center; width:2.25rem; height:2.25rem; border-radius:50%; object-fit:cover; background:#d4ece5; color:#103e50}
+.feed-foto {margin:.65rem -.85rem 0; background:#efe3cc; aspect-ratio:1; display:grid; place-items:center; overflow:hidden}
+.feed-foto img {width:100%; height:100%; object-fit:contain; min-height:0}
+.ohana-feed button {min-height:44px; border:1px solid #a2c0bb; background:#f5fdf9; color:#103e50; border-radius:.75rem; padding:.35rem .65rem}
+.ohana-feed button[aria-pressed=true] {background:#103e50; color:white}
+.feed-form label {display:grid; gap:.25rem; min-width:0}
+.feed-form input,.feed-form textarea,.feed-comentarios input {box-sizing:border-box; max-width:100%; min-height:44px}
+.feed-cartao p,.feed-grade a {overflow-wrap:anywhere}
+.feed-grade {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.35rem}
+.feed-grade a {aspect-ratio:1; background:#fff9ec; overflow:hidden; border-radius:.5rem}
+.feed-grade img {width:100%; height:100%; object-fit:cover}
+.feed-comparacao {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; margin-block:.65rem}
+.feed-comparacao img {width:100%; aspect-ratio:1; object-fit:contain; background:#efe3cc; border-radius:.5rem}
+.feed-cor {display:inline-flex; align-items:center; gap:.35rem}
+.feed-cor i {width:.85rem; height:.85rem; border:1px solid #315e76; border-radius:50%}
