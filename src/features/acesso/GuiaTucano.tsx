@@ -13,6 +13,7 @@ function parada(element: string, title: string, description: string, instruction
 
 const etapas: DriveStep[] = [
   { popover:{title:"Bem-vindo ao OHANA!",description:"Sou o tucano da viagem. Bora fazer um passeio pelo OHANA?",nextBtnText:"Começar passeio"} },
+  parada('nav a[href="/feed"]', "Início", "Veja fotos, comentários e enquetes da família.", "Abra Início."),
   parada('nav a[href="/agenda"]', "Agenda", "Aqui ficam os horários e locais da viagem.", "Abra a Agenda."),
   parada('nav a[href="/jogos"]', "Jogos", "Aqui ficam as missões do dia e o ranking da viagem.", "Toque em Jogos."),
   parada('nav a[href="/album"]', "Seu álbum", "Em Minha cor, você tem nove molduras para tirar ou escolher fotos.", "Abra o Álbum."),
