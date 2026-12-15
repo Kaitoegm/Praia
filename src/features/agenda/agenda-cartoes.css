@@ -113,3 +113,9 @@
 @media (prefers-reduced-motion: reduce) {
   .agenda-detalhe[open] { animation: none; }
 }
+.agenda-cartao__texto { min-width:0; overflow-wrap:anywhere; }
+.agenda-detalhe { overscroll-behavior:contain; }
+.agenda-dias button:focus-visible,.agenda-cartao:focus-visible {
+  outline:2px solid #93603b;
+  outline-offset:2px;
+}
