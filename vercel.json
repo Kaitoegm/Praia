@@ -4,6 +4,8 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/entrar", "destination": "/index.html" },
+    { "source": "/feed/:post*", "destination": "/index.html" },
+    { "source": "/perfil/:vaga", "destination": "/index.html" },
     { "source": "/agenda", "destination": "/index.html" },
     { "source": "/ranking", "destination": "/index.html" },
     { "source": "/jogos", "destination": "/index.html" },
