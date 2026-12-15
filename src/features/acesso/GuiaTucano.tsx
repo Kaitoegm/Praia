@@ -33,7 +33,7 @@ export function GuiaTucano({ fechar, abrirTela }: { fechar: () => void; abrirTel
 
     function mover(indice: number) {
       if (indice >= etapas.length) { tour.destroy(); return; }
-      if (indice === 4) acoes.current.abrirTela("/album");
+      if (etapas[indice]?.element === '[data-guia="da-familia"]') acoes.current.abrirTela("/album");
 
       tour.moveTo(indice);
     }

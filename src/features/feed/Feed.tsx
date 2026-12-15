@@ -1,6 +1,9 @@
+import { CriarPublicacao, type TipoPublicacao } from "./CriarPublicacao";
+import { Avatar, CabecalhoPublicacao, RodapePublicacao } from "./PostCard";
+import { Stories } from "./Stories";
 import { formatos } from "../jogos/formatos";
-import { useEffect, useState, type FormEvent } from "react";
-import { Camera, MessageCircle, Plus, Trophy } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { Camera, ChartNoAxesColumn, Image, LoaderCircle, Plus, Send, Trash2, Trophy } from "lucide-react";
 import { db, type Pessoa } from "../acesso/client";
 import { apiFotos } from "../album/fotos";
 import { classificar } from "../jogos/Ranking";
@@ -8,21 +11,23 @@ import "./feed.css";
 
 type Post = { id: string; vaga: number; autor: string; texto: string; foto: string | null; missao: string | null; opcoes: string[] | null; criado_em: string };
 type Comentario = { id: string; autor: string; texto: string; palpite: boolean };
-const reacoes = ["Me fez rir", "Que criativo", "Foto linda"];
 const tamanho = 12;
 
 export function Feed({ pessoas, eu, vaga, postId }: { pessoas: Pessoa[]; eu: Pessoa; vaga?: number; postId?: string }) {
+  const consultaAtual = useRef(0);
   const [posts, setPosts] = useState<Post[]>([]);
   const [estado, setEstado] = useState("");
+  const [mensagem, setMensagem] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [mais, setMais] = useState(false);
-  const [compor, setCompor] = useState<"foto" | "enquete">();
+  const [compor, setCompor] = useState(false);
   const [cor, setCor] = useState<{cor: string; amostra: string}>();
   const [pontos, setPontos] = useState<number>();
   const missaoId = new URLSearchParams(location.search).get("missao");
   const perfil = pessoas.find(p => p.vaga === vaga && p.usuario_id);
 
   async function carregar(continuar = false) {
+    const sequencia = ++consultaAtual.current;
     setCarregando(true);
     setEstado("");
     let consulta = db.from("feed_posts").select("*").order("criado_em", { ascending: false }).order("id", { ascending: false }).limit(tamanho + 1);
@@ -37,9 +42,12 @@ export function Feed({ pessoas, eu, vaga, postId }: { pessoas: Pessoa[]; eu: Pes
     const ultimo = continuar ? posts.at(-1) : undefined;
     if (ultimo) consulta = consulta.or(`criado_em.lt.${ultimo.criado_em},and(criado_em.eq.${ultimo.criado_em},id.lt.${ultimo.id})`);
     const { data, error } = await consulta;
+    if (sequencia !== consultaAtual.current) return;
     if (error) setEstado("Não foi possível carregar as publicações.");
     else {
-      setPosts(atuais => [...(continuar ? atuais : []), ...data.slice(0, tamanho)]);
+      setPosts(atuais => continuar
+        ? [...new Map([...atuais, ...data.slice(0, tamanho)].map(post => [post.id, post])).values()]
+        : data.slice(0, tamanho));
       setMais(data.length > tamanho);
     }
     setCarregando(false);
@@ -52,65 +60,53 @@ export function Feed({ pessoas, eu, vaga, postId }: { pessoas: Pessoa[]; eu: Pes
     if (vaga !== undefined) void Promise.all([db.rpc("historico_jogos"), db.rpc("pontos_das_missoes")]).then(([jogos, missoes]) => {
       if (!jogos.error && !missoes.error) setPontos(classificar(pessoas, jogos.data ?? [], missoes.data ?? {}).find(p => p.vaga === vaga)?.total);
     });
+    return () => { consultaAtual.current++; };
   }, [vaga, postId, missaoId, pessoas]);
 
-  async function publicar(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
-    const form = new FormData(evento.currentTarget);
+  async function publicar(tipo: TipoPublicacao, form: FormData) {
     const id = crypto.randomUUID();
     const foto = form.get("foto");
-    const caminho = compor === "foto" ? eu.usuario_id + "/" + id : null;
-    setCarregando(true);
-    try {
-      if (caminho && foto instanceof File) {
-        const { error } = await db.storage.from("feed-privado").upload(caminho, foto);
-        if (error) throw error;
-      }
-      const { error } = await db.rpc("feed_publicar", {
-        p_id: id, p_texto: form.get("texto"), p_foto: caminho,
-        p_opcoes: compor === "enquete" ? form.getAll("opcao").map(String).map(o => o.trim()).filter(Boolean) : null,
-      });
-      if (error) throw error;
-      setCompor(undefined);
-      await carregar();
-    } catch (erro) {
-      setEstado(erro instanceof Error ? erro.message : "Não foi possível publicar. Tente novamente.");
-      setCarregando(false);
+    const caminho = tipo === "foto" ? eu.usuario_id + "/" + id : null;
+    if (caminho) {
+      if (!(foto instanceof File) || !foto.size) throw Error("Escolha uma foto.");
+      const { error } = await db.storage.from("feed-privado").upload(caminho, foto);
+      if (error) throw Error(error.message);
     }
+    const { error } = await db.rpc("feed_publicar", {
+      p_id: id, p_texto: form.get("texto"), p_foto: caminho,
+      p_opcoes: tipo === "enquete" ? form.getAll("opcao").map(String).map(o => o.trim()).filter(Boolean) : null,
+    });
+    if (error) throw Error(error.message);
+    setCompor(false);
+    await carregar();
+    setMensagem(tipo === "foto" ? "Foto publicada no feed." : "Enquete publicada no feed.");
   }
 
   if (vaga !== undefined && !perfil) return <p>Viajante indisponível.</p>;
   return <section className="ohana-feed">
-    <header className="feed-topo">
+    {perfil || postId || missaoId ? <header className="feed-topo">
       {perfil && <Avatar pessoa={perfil} />}
-      <h1>{perfil?.nome ?? (postId ? "Publicação" : "Início")}</h1>
+      <h1>{perfil?.nome ?? "Publicação"}</h1>
       {perfil && cor && <span className="feed-cor"><i style={{ backgroundColor: cor.amostra }} />{cor.cor}</span>}
       {perfil && pontos !== undefined && <span><Trophy size={16} /> {pontos} pontos</span>}
-      {!perfil && !postId && <button type="button" onClick={() => setCompor(compor ? undefined : "foto")}><Plus size={18} /> Publicar</button>}
-    </header>
-    {!perfil && !postId && <a className="feed-missao" href="/jogos"><Camera size={20} /> Sua missão de hoje <span aria-hidden="true">→</span></a>}
-    {compor && <form className="feed-cartao feed-form" onSubmit={publicar}>
-      <div className="feed-acoes">
-        <button type="button" aria-pressed={compor === "foto"} onClick={() => setCompor("foto")}>Foto</button>
-        <button type="button" aria-pressed={compor === "enquete"} onClick={() => setCompor("enquete")}>Enquete</button>
+    </header> : <>
+      <h1 className="feed-titulo-visualmente-oculto">Feed da família</h1>
+      <Stories pessoas={pessoas} eu={eu} />
+      <div className="feed-barra-inicio">
+        <a className="feed-missao" href="/jogos"><Camera size={18} /> Missão de hoje <span aria-hidden="true">→</span></a>
+        <button type="button" aria-haspopup="dialog" onClick={() => { setMensagem(""); setCompor(true); }}><Plus size={18} /> Publicar</button>
       </div>
-      {compor === "foto" && <label>Foto<input name="foto" type="file" accept="image/jpeg,image/png,image/webp" required /></label>}
-      <label>{compor === "foto" ? "Legenda" : "Pergunta"}<textarea name="texto" maxLength={500} required={compor === "enquete"} /></label>
-      {compor === "enquete" && [1, 2, 3, 4].map(n => <label key={n}>Opção {n}<input name="opcao" maxLength={100} required={n <= 2} /></label>)}
-      <button disabled={carregando}>Enviar publicação</button>
-    </form>}
-    {estado && <p role="alert">{estado} <button onClick={() => void carregar()}>Atualizar</button></p>}
-    {carregando && <p role="status">Carregando…</p>}
-    {!carregando && !posts.length && !estado && <p>{postId ? "Publicação indisponível." : "Ainda não há publicações."}</p>}
+    </>}
+    {compor && <CriarPublicacao fechar={() => setCompor(false)} publicar={publicar} />}
+    {mensagem && <p className="feed-aviso" role="status">{mensagem}</p>}
+    {estado && <p className="feed-aviso feed-aviso--erro" role="alert">{estado} <button onClick={() => void carregar()}>Atualizar</button></p>}
+    {carregando && <p className="feed-aviso" role="status"><LoaderCircle className="feed-girando" size={16} /> Carregando publicações…</p>}
+    {!carregando && !posts.length && !estado && <div className="feed-vazio"><Image size={24} aria-hidden="true" /><p>{postId || missaoId ? "Publicação indisponível." : perfil ? "Este viajante ainda não publicou fotos." : "Ainda não há publicações."}</p></div>}
     <div className={perfil ? "feed-grade" : "feed-lista"}>
       {posts.map(post => <Cartao key={post.id} post={post} pessoas={pessoas} eu={eu} mini={Boolean(perfil)} remover={() => setPosts(lista => lista.filter(p => p.id !== post.id))} />)}
     </div>
     {mais && <button disabled={carregando} onClick={() => void carregar(true)}>Ver mais</button>}
   </section>;
-}
-
-function Avatar({ pessoa }: { pessoa?: Pessoa }) {
-  return pessoa?.avatar ? <img className="feed-avatar" src={pessoa.avatar} alt="" /> : <span className="feed-avatar">{pessoa?.nome[0] ?? "?"}</span>;
 }
 
 function Cartao({ post, pessoas, eu, mini, remover }: { post: Post; pessoas: Pessoa[]; eu: Pessoa; mini: boolean; remover: () => void }) {
@@ -122,6 +118,8 @@ function Cartao({ post, pessoas, eu, mini, remover }: { post: Post; pessoas: Pes
   const [imagem, setImagem] = useState<string>();
   const [aberto, setAberto] = useState(false);
   const [comentarios, setComentarios] = useState<Comentario[]>([]);
+  const [totalComentarios, setTotalComentarios] = useState(0);
+  const [reacoesPost, setReacoesPost] = useState<{ autor: string; valor: number }[]>([]);
   const [voto, setVoto] = useState<number>();
   const [resultado, setResultado] = useState<Record<number, number>>({});
   const [estado, setEstado] = useState("");
@@ -144,6 +142,11 @@ function Cartao({ post, pessoas, eu, mini, remover }: { post: Post; pessoas: Pes
   }
 
   useEffect(() => {
+    if (!mini) {
+      void lerReacoes();
+      void db.from("feed_comentarios").select("id", { count: "exact", head: true }).eq("post", post.id)
+        .then(({count}) => setTotalComentarios(count ?? 0));
+    }
     if (post.missao && !mini) {
       void carregarDetalhes();
       void db.rpc("feed_pode_confirmar", { p_post: post.id }).then(({ data }) => setConfirmarGrupo(data === true));
@@ -163,10 +166,15 @@ function Cartao({ post, pessoas, eu, mini, remover }: { post: Post; pessoas: Pes
     }
   }, [post.id, mini]);
 
+  async function lerReacoes() {
+    const { data } = await db.from("feed_escolhas").select("autor,valor").eq("post", post.id).eq("tipo", "reacao");
+    if (data) setReacoesPost(data);
+  }
+
   async function lerComentarios() {
     const { data, error } = await db.from("feed_comentarios").select("id,autor,texto,palpite").eq("post", post.id).order("criado_em").limit(100);
     if (error) setEstado("Não foi possível carregar os comentários.");
-    else setComentarios(data);
+    else { setComentarios(data); setTotalComentarios(data.length); }
   }
 
   async function escolher(tipo: "voto" | "reacao", valor: number) {
@@ -176,7 +184,10 @@ function Cartao({ post, pessoas, eu, mini, remover }: { post: Post; pessoas: Pes
     else if (tipo === "voto") {
       setVoto(valor);
       await resultados();
-    } else setEstado("Reação enviada.");
+    } else {
+      await lerReacoes();
+      setEstado("Reação enviada.");
+    }
     setOcupado(false);
   }
 
@@ -184,24 +195,24 @@ function Cartao({ post, pessoas, eu, mini, remover }: { post: Post; pessoas: Pes
     evento.preventDefault();
     const form = evento.currentTarget;
     const texto = new FormData(form).get("comentario");
+    if (ocupado || typeof texto !== "string" || !texto.trim()) return;
     setOcupado(true);
-    const { error } = await db.from("feed_comentarios").insert({ post: post.id, texto });
+    const { error } = await db.from("feed_comentarios").insert({ post: post.id, texto: texto.trim() });
     if (error) setEstado("Não foi possível enviar o comentário.");
     else { form.reset(); await lerComentarios(); }
     setOcupado(false);
   }
 
   if (mini) return <a href={"/feed/" + post.id} aria-label={post.texto || "Abrir foto"}>{imagem ? <img src={imagem} alt="" loading="lazy" /> : post.texto}</a>;
+  const totalVotos = Object.values(resultado).reduce((total, quantidade) => total + quantidade, 0);
   const encerrou = Date.now() >= Date.parse(post.criado_em) + 86400000;
   return <article className="feed-cartao">
-    <header>
-      <a href={"/perfil/" + post.vaga}><Avatar pessoa={pessoa} /> {pessoa?.nome}</a>
-      <a href={"/feed/" + post.id}><time dateTime={post.criado_em}>{new Date(post.criado_em).toLocaleDateString("pt-BR")}</time></a>
-    </header>
+    <CabecalhoPublicacao id={post.id} pessoa={pessoa} vaga={post.vaga} criadoEm={post.criado_em} />
     {detalhes && <p><strong>{post.texto}</strong><br />{detalhes.instrucao}</p>}
-    {(post.foto || post.missao) && <div className="feed-foto">{imagem && <img src={imagem} alt={post.texto || "Foto da viagem"} loading="lazy" />}</div>}
-    {!detalhes && post.texto && <p>{post.texto}</p>}
+    {(post.foto || post.missao) && !(post.texto === "Álbum de família, versão praia" && extras.length) && <div className="feed-foto" data-missao={Boolean(post.missao)}>{imagem && <a href={"/feed/" + post.id} aria-label="Abrir publicação"><img src={imagem} alt={post.texto || "Foto da viagem"} loading="lazy" /></a>}</div>}
+    {!detalhes && post.opcoes && post.texto && <p className="feed-legenda-enquete"><ChartNoAxesColumn size={18} aria-hidden="true" /> {post.texto}</p>}
     {extras.length > 0 && <div className="feed-comparacao">
+      {post.texto === "Álbum de família, versão praia" && imagem && <a href={imagem} target="_blank" rel="noreferrer"><img src={imagem} alt="Recriação na praia" /></a>}
       {extras.map((src, i) => <a href={src} key={src} target="_blank" rel="noreferrer"><img src={src} alt={formatos[post.texto]?.fotos?.[i] ?? "Foto complementar"} loading="lazy" /></a>)}
     </div>}
     {confirmarGrupo && <button type="button" disabled={ocupado} onClick={async () => {
@@ -213,31 +224,46 @@ function Cartao({ post, pessoas, eu, mini, remover }: { post: Post; pessoas: Pes
     }}>Confirme que você participou</button>}
     {detalhes?.complemento && <p>{detalhes.complemento}</p>}
     {detalhes && !detalhes.revelado && <button onClick={() => setAdivinhar(!adivinhar)}>{formatos[post.texto]?.palpite ?? "Dar palpite"}</button>}
-    {adivinhar && !detalhes?.revelado && <form onSubmit={async evento => {
+    {adivinhar && !detalhes?.revelado && <form className="feed-interacao-form" onSubmit={async evento => {
       evento.preventDefault();
       setOcupado(true);
       const { error } = await db.rpc("feed_palpite", { p_post: post.id, p_texto: new FormData(evento.currentTarget).get("palpite") });
       if (error) setEstado(error.message);
       else { await carregarDetalhes(); setAberto(true); await lerComentarios(); }
       setOcupado(false);
-    }}><input name="palpite" aria-label="Seu palpite" maxLength={500} required /><button disabled={ocupado}>Enviar e revelar</button></form>}
+    }}><input name="palpite" aria-label="Seu palpite" placeholder="Escreva seu palpite" maxLength={500} required /><button className="feed-primario" disabled={ocupado}>Enviar e revelar</button></form>}
     {comparacao.length > 0 && <div className="feed-comparacao">{comparacao.map((src, i) =>
       <a key={src} href={src} target="_blank" rel="noreferrer"><img src={src} alt={post.opcoes?.[i] ?? "Versão da pose"} /></a>
     )}</div>}
-    {post.opcoes && <div className="feed-opcoes">{post.opcoes.map((opcao, i) => <button type="button" key={opcao} disabled={encerrou || ocupado} aria-pressed={voto === i + 1} onClick={() => void escolher("voto", i + 1)}>
-      {opcao}{(voto || encerrou) ? " · " + (resultado[i + 1] ?? 0) : ""}
+    {post.opcoes && <div className="feed-opcoes">{post.opcoes.map((opcao, i) => <button type="button" key={opcao} disabled={encerrou || ocupado} aria-pressed={voto === i + 1} style={{"--porcentagem": (totalVotos ? Math.round((resultado[i + 1] ?? 0) * 100 / totalVotos) : 0) + "%"} as CSSProperties} onClick={() => void escolher("voto", i + 1)}>
+      {opcao}{(voto || encerrou) && <span className="feed-opcao-resultado"> · {resultado[i + 1] ?? 0}</span>}
     </button>)}</div>}
-    <div className="feed-acoes">
-      {reacoes.map((r, i) => <button key={r} disabled={ocupado} onClick={() => void escolher("reacao", i + 1)}>{r}</button>)}
-      <button aria-expanded={aberto} onClick={() => { setAberto(!aberto); if (!aberto) void lerComentarios(); }}><MessageCircle size={16} /> Comentários</button>
-    </div>
+    <RodapePublicacao
+      reacao={reacoesPost.find(item => item.autor === eu.usuario_id)?.valor}
+      total={reacoesPost.length} comentarios={totalComentarios} aberto={aberto} ocupado={ocupado}
+      reagir={valor => void escolher("reacao", valor)}
+      abrirComentarios={() => { setAberto(!aberto); if (!aberto) void lerComentarios(); }}
+      compartilhar={async () => {
+        const url = new URL("/feed/" + post.id, location.origin).href;
+        try {
+          if (navigator.share) await navigator.share({ title: "Publicação no OHANA", url });
+          else { await navigator.clipboard.writeText(url); setEstado("Link copiado."); }
+        } catch (erro) {
+          if (!(erro instanceof DOMException && erro.name === "AbortError")) setEstado("Não foi possível compartilhar.");
+        }
+      }}>
+      {!detalhes && !post.opcoes && post.texto && <p className="feed-legenda"><a href={"/perfil/" + post.vaga}>{pessoa?.nome}</a> {post.texto}</p>}
+    </RodapePublicacao>
     {aberto && <div className="feed-comentarios">
-      {comentarios.map(c => <div key={c.id}><p><strong>{pessoas.find(p => p.usuario_id === c.autor)?.nome}</strong>{" "}{c.texto}
-        {(c.autor === eu.usuario_id || eu.vaga === 1) && <button onClick={async () => {
+      {!comentarios.length && <p className="feed-aviso">Seja a primeira pessoa a comentar.</p>}
+      {comentarios.map(c => <div key={c.id}><div className="feed-comentario">
+        <Avatar pessoa={pessoas.find(p => p.usuario_id === c.autor)} />
+        <p><strong>{pessoas.find(p => p.usuario_id === c.autor)?.nome}</strong>{c.texto}</p>
+        {(c.autor === eu.usuario_id || eu.vaga === 1) && <button type="button" className="feed-botao-icone" aria-label="Apagar comentário" onClick={async () => {
           const {error} = await db.from("feed_comentarios").delete().eq("id", c.id);
           if (error) setEstado("Não foi possível apagar o comentário."); else await lerComentarios();
-        }}>Apagar</button>}
-      </p>
+        }}><Trash2 size={16} aria-hidden="true" /></button>}
+      </div>
         {eu.vaga === 1 && c.palpite && <form onSubmit={async evento => {
           evento.preventDefault();
           const pontos = Number(new FormData(evento.currentTarget).get("bonus"));
@@ -245,12 +271,15 @@ function Cartao({ post, pessoas, eu, mini, remover }: { post: Post; pessoas: Pes
           setEstado(error?.message ?? "Pontos extras registrados no ranking.");
         }}><input name="bonus" type="number" min="1" max="100" required aria-label="Pontos extras" /><button>Premiar palpite</button></form>}
       </div>)}
-      <form onSubmit={comentar}><input aria-label="Comentário" name="comentario" maxLength={500} required /><button disabled={ocupado}>Enviar</button></form>
+      <form className="feed-interacao-form" onSubmit={comentar}>
+        <input aria-label="Comentário" name="comentario" placeholder="Escreva um comentário…" maxLength={500} required />
+        <button className="feed-primario" aria-label="Enviar comentário" disabled={ocupado}><Send size={17} aria-hidden="true" /></button>
+      </form>
     </div>}
     {eu.vaga === 1 && <button onClick={async () => {
       const { error } = await db.from("feed_posts").update({ oculto: true }).eq("id", post.id);
       if (error) setEstado("Não foi possível ocultar."); else remover();
     }}>Ocultar publicação</button>}
-    {estado && <p role="status">{estado}</p>}
+    {estado && <p className="feed-aviso" role="status">{estado}</p>}
   </article>;
 }

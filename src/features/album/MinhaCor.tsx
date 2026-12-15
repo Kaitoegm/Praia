@@ -164,6 +164,11 @@ export function MinhaCor({
       shell?.style.removeProperty("--tinta");
     };
   }, [missao?.cor?.amostra]);
+  const chave = (f: VagaFoto) => f.vaga + "-" + f.posicao;
+  const nome = (v: number) =>
+    pessoas.find((p) => p.vaga === v)?.nome ?? "Familiar";
+  const indice = compartilhadas.findIndex((f) => chave(f) === aberta),
+    ampliada = compartilhadas[indice];
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (aberta && !dialog.current?.open) dialog.current?.showModal();
@@ -182,11 +187,6 @@ export function MinhaCor({
         }}
       /></Suspense>
     );
-  const chave = (f: VagaFoto) => f.vaga + "-" + f.posicao;
-  const nome = (v: number) =>
-    pessoas.find((p) => p.vaga === v)?.nome ?? "Familiar";
-  const indice = compartilhadas.findIndex((f) => chave(f) === aberta),
-    ampliada = compartilhadas[indice];
   async function importar(v: VagaFoto, arquivo: File) {
     if (importando.current) return;
     importando.current = true;
@@ -287,9 +287,10 @@ export function MinhaCor({
           </button>
           <img
             src={ampliada.foto!}
+            decoding="async"
             alt={ampliada.legenda || "Foto de " + nome(ampliada.vaga)}
           />
-          <h3>{ampliada.legenda}</h3>
+          {ampliada.legenda && <h3>{ampliada.legenda}</h3>}
           <p>
             {nome(ampliada.vaga)}
             {ampliada.vaga === minhaVaga ? " · Você" : ""}
