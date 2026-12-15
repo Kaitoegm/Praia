@@ -46,6 +46,9 @@ test("selecionar nome com foto, trocar pelo perfil e preservar a vaga", async ({
     await expect(guia.locator("img")).toHaveAttribute("src", "/tucano-conversa.webp");
     await guia.getByRole("button", {name:"Começar passeio"}).click();
     await expect(guia.locator("img")).toHaveAttribute("src", "/tucano-aponta.webp");
+    await expect(guia.getByRole("heading", {name:"Início"})).toBeVisible();
+    await p.getByRole("link", {name:"Início",exact:true}).click();
+    await expect(guia.getByRole("heading", {name:"Agenda"})).toBeVisible();
     await p.getByRole("link", {name:"Agenda",exact:true}).click();
     await expect(guia.getByRole("heading", {name:"Jogos"})).toBeVisible();
     await p.getByRole("link", {name:"Jogos",exact:true}).click();
