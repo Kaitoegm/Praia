@@ -114,3 +114,9 @@
   outline:2px solid #93603b;outline-offset:2px;
 }
 .perfil-viajante__status { overflow-wrap:anywhere; }
+.perfil-dados {display:flex;flex-wrap:wrap;gap:.35rem .55rem;margin-top:.4rem;font-size:.82rem;color:#174352}
+.perfil-dados > span {display:inline-flex;align-items:center;gap:.3rem;padding:.25rem .48rem;border-radius:1rem;background:#e3f1eb}
+.perfil-dados i {width:.85rem;height:.85rem;display:inline-block;border-radius:50%;border:1px solid #315e76}
+.perfil-viajante[data-previsualizando=true] .retrato .rosto {width:clamp(88px,28vw,126px);height:clamp(88px,28vw,126px)}
+.perfil-viajante__editar > button {min-height:44px}
+.perfil-viajante__editar .acao-perfil {flex:1}
