@@ -1,3 +1,4 @@
+import { FilePenLine } from "lucide-react";
 import { useEffect, type RefObject } from "react";
 import { Camera, ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 import { useVirada } from "./useVirada";
@@ -36,9 +37,10 @@ function ajustarArte(arte: ReturnType<typeof arteDaCor>, lado: number) {
 
 export type CapituloFamilia = { vaga: number; cor: string; amostra: string; nome: string };
 
-export function LivroAlbum({ fotos, abrir, familia, memoria, capitulos, pessoas, corPessoal, recemPublicada }: {
+export function LivroAlbum({ fotos, abrir, familia, memoria, capitulos, pessoas, corPessoal, recemPublicada, temRascunho }: {
   corPessoal: string;
   recemPublicada?: number;
+  temRascunho?: (posicao: number) => boolean;
   fotos: VagaFoto[];
   abrir: (foto: VagaFoto) => void;
   familia: boolean;
@@ -91,14 +93,17 @@ export function LivroAlbum({ fotos, abrir, familia, memoria, capitulos, pessoas,
             {arte.quadros.map((m, i) => {
               if (m.pagina !== lado) return null;
               const foto = colecao.find(f => f.posicao === i + 1);
-              return <button key={i} className="marinho-foto" data-publicada={recemPublicada === i+1 && n === pagina}
+              const rascunho = !familia && temRascunho?.(i + 1);
+              return <button key={i} data-rascunho={rascunho} className="marinho-foto" data-publicada={recemPublicada === i+1 && n === pagina}
                 style={{left: (0.5 + (m.x/largura - 0.5)*ajuste.fracX) * 100 + "%", top: (0.5 + (m.y/arte.altura - 0.5)*ajuste.fracY) * 100 + "%",
                   width: (m.w + 8) / largura * ajuste.fracX * 100 + "%", height: (m.h + 8) / arte.altura * ajuste.fracY * 100 + "%",
                   transform: `translate(-50%, -50%) rotate(${m.angulo}deg)`}}
                 disabled={!foto || (familia && !foto.foto)}
+                aria-description={!familia ? rascunho ? "Rascunho" : foto?.foto ? "Foto publicada" : "Espaço disponível" : undefined}
                 aria-label={!familia ? `Abrir foto ${i+1} de 9` : foto?.legenda || `Ver foto ${i+1} de ${cor}`}
                 onClick={() => foto && abrir(foto)}>
-                {foto?.mini ? <img src={foto.mini} alt="" draggable={false} decoding="async" /> : !familia && <Camera size={20}/>}
+                {foto?.mini ? <img src={foto.mini} alt="" draggable={false} decoding="async" /> : !familia && (rascunho ? <FilePenLine size={19} aria-hidden="true" /> : <Camera size={20} aria-hidden="true" />)}
+                {rascunho && foto?.mini && <FilePenLine className="marinho-marca-rascunho" size={15} aria-hidden="true" />}
               </button>;
             })}
             <div className="marinho-arte" aria-hidden="true" style={{
