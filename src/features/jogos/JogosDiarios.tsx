@@ -86,6 +86,7 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
   const painel = useRef<HTMLDialogElement>(null);
   const consultaFoto = useRef(0);
   const historicoExpandido = useRef(false);
+  const [arquivosExtras, setArquivosExtras] = useState<Record<string, string>>({});
   const versao = useRef(0);
   const atualizando = useRef(false);
   const [dia, setDia] = useState(() => diaDaViagem(viagem.fuso));
@@ -96,7 +97,10 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
     atualizando.current = true;
     const hoje = diaDaViagem(viagem.fuso);
     setDia(hoje);
-    if (hoje !== dia) setArquivo(undefined);
+    if (hoje !== dia) {
+      setArquivo(undefined);
+      setArquivosExtras({});
+    }
     try {
       const [res, fotos] = await Promise.all([
         db.rpc("missao_do_dia"), apiFotos<Registro[]>("?acao=galeria-missoes"),
@@ -299,7 +303,7 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
           <Sparkles size={21} aria-hidden="true" />
           <h2 id="missao-do-dia">Missão do dia</h2>
         </div>
-        {carregando ? <p role="status">Carregando missão…</p> :
+        {carregando && !missao ? <p role="status">Carregando missão…</p> :
           missao && missao.dia === dia && dentroDaViagem ? (
             <>
               <div className="jogos-diarios__resumo">
@@ -314,7 +318,11 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
                   {missao.pontos ? "Missão concluída · 5 pontos no ranking" : "Missão concluída · pontos retirados"}
                 </p>
               ) : (
-                <form className="jogos-diarios__envio" onSubmit={enviar}>
+                <form className="jogos-diarios__envio" onSubmit={enviar} key={missao.id}>
+                  <p className="jogos-diarios__fotos-prontas" aria-live="polite">{Number(Boolean(arquivo)) +
+                    (missao.titulo === "Caça ao zoom" && zoomAutomatico ? 0 : formatos[missao.titulo]?.fotos?.filter(rotulo => arquivosExtras[rotulo]).length ?? 0)}
+                    /{1 + (missao.titulo === "Caça ao zoom" && zoomAutomatico ? 0 : formatos[missao.titulo]?.fotos?.length ?? 0)} fotos selecionadas
+                  </p>
                   <label className="jogos-diarios__seletor">
                     <Camera size={18} aria-hidden="true" />
                     <span>{arquivo?.name ?? "Escolher foto"}</span>
@@ -322,15 +330,16 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
                       disabled={enviando} onChange={e => setArquivo(e.currentTarget.files?.[0])} />
                   </label>
                   {missao.titulo === "Caça ao zoom" && <label>
-                    <input type="checkbox" checked={zoomAutomatico} onChange={evento => setZoomAutomatico(evento.currentTarget.checked)} />
+                    <input type="checkbox" checked={zoomAutomatico} onChange={evento => { setZoomAutomatico(evento.currentTarget.checked); setArquivosExtras({}); }} />
                     Usar uma foto e aplicar zoom no centro
                   </label>}
                   {missao.titulo === "Caça ao zoom" && zoomAutomatico && <label>Zoom
                     <select name="zoom"><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select>
                   </label>}
                   {!(missao.titulo === "Caça ao zoom" && zoomAutomatico) && formatos[missao.titulo]?.fotos?.map(rotulo => <label className="jogos-diarios__seletor" key={rotulo}>
-                    <Camera size={18} aria-hidden="true" /><span>{rotulo}</span>
-                    <input name="complemento-foto" aria-label={rotulo} type="file" accept="image/*" required disabled={enviando} />
+                    <Camera size={18} aria-hidden="true" /><span>{arquivosExtras[rotulo] ? rotulo + " · " + arquivosExtras[rotulo] : rotulo}</span>
+                    <input name="complemento-foto" aria-label={rotulo} type="file" accept="image/*" required disabled={enviando}
+                      onChange={e => { const nome = e.currentTarget.files?.[0]?.name ?? ""; setArquivosExtras(extras => ({ ...extras, [rotulo]: nome })); }} />
                   </label>)}
                   {formatos[missao.titulo]?.texto && <label>{formatos[missao.titulo].texto}
                     <input name="complemento" maxLength={500} required disabled={enviando} />
