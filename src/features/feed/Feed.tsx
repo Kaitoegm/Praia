@@ -1,17 +1,19 @@
+import { DadosViajante } from "../acesso/DadosViajante";
 import { CriarPublicacao, type TipoPublicacao } from "./CriarPublicacao";
 import { Avatar, CabecalhoPublicacao, RodapePublicacao } from "./PostCard";
 import { Stories } from "./Stories";
 import { formatos } from "../jogos/formatos";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { Camera, ChartNoAxesColumn, Image, LoaderCircle, Plus, Send, Trash2, Trophy } from "lucide-react";
+import { Camera, ChartNoAxesColumn, Image, LoaderCircle, Plus, Send, Trash2 } from "lucide-react";
 import { db, type Pessoa } from "../acesso/client";
 import { apiFotos } from "../album/fotos";
-import { classificar } from "../jogos/Ranking";
 import "./feed.css";
 
 type Post = { id: string; vaga: number; autor: string; texto: string; foto: string | null; missao: string | null; opcoes: string[] | null; criado_em: string };
 type Comentario = { id: string; autor: string; texto: string; palpite: boolean };
 const tamanho = 12;
+type RetornoFeed = { id: string; topo: number; comentarios: boolean; quantidade: number };
+const retornos = new Map<string, RetornoFeed>();
 
 export function Feed({ pessoas, eu, vaga, postId }: { pessoas: Pessoa[]; eu: Pessoa; vaga?: number; postId?: string }) {
   const consultaAtual = useRef(0);
@@ -21,8 +23,13 @@ export function Feed({ pessoas, eu, vaga, postId }: { pessoas: Pessoa[]; eu: Pes
   const [carregando, setCarregando] = useState(true);
   const [mais, setMais] = useState(false);
   const [compor, setCompor] = useState(false);
-  const [cor, setCor] = useState<{cor: string; amostra: string}>();
-  const [pontos, setPontos] = useState<number>();
+  const [retornoInicial] = useState<RetornoFeed | undefined>(() => {
+    const local = retornos.get(eu.usuario_id ?? "");
+    if (local) return local;
+    try { return JSON.parse(sessionStorage.getItem("ohana-volta-feed:" + eu.usuario_id) ?? "null") ?? undefined; }
+    catch { return undefined; }
+  });
+  const volta = useRef(retornoInicial);
   const missaoId = new URLSearchParams(location.search).get("missao");
   const perfil = pessoas.find(p => p.vaga === vaga && p.usuario_id);
 
@@ -30,7 +37,7 @@ export function Feed({ pessoas, eu, vaga, postId }: { pessoas: Pessoa[]; eu: Pes
     const sequencia = ++consultaAtual.current;
     setCarregando(true);
     setEstado("");
-    let consulta = db.from("feed_posts").select("*").order("criado_em", { ascending: false }).order("id", { ascending: false }).limit(tamanho + 1);
+    let consulta = db.from("feed_posts").select("*").order("criado_em", { ascending: false }).order("id", { ascending: false }).limit((!continuar && !vaga && !postId && !missaoId ? Math.max(tamanho, volta.current?.quantidade ?? 0) : tamanho) + 1);
     if (vaga !== undefined) {
       const { data } = await db.from("feed_coautores").select("post").eq("vaga", vaga);
       const ids = data?.map(item => item.post) ?? [];
@@ -45,23 +52,33 @@ export function Feed({ pessoas, eu, vaga, postId }: { pessoas: Pessoa[]; eu: Pes
     if (sequencia !== consultaAtual.current) return;
     if (error) setEstado("Não foi possível carregar as publicações.");
     else {
+      const lote = !continuar && !vaga && !postId && !missaoId ? Math.max(tamanho, volta.current?.quantidade ?? 0) : tamanho;
       setPosts(atuais => continuar
-        ? [...new Map([...atuais, ...data.slice(0, tamanho)].map(post => [post.id, post])).values()]
-        : data.slice(0, tamanho));
-      setMais(data.length > tamanho);
+        ? [...new Map([...atuais, ...data.slice(0, lote)].map(post => [post.id, post])).values()]
+        : data.slice(0, lote));
+      setMais(data.length > lote);
     }
     setCarregando(false);
   }
 
   useEffect(() => {
     void carregar();
-    if (vaga !== undefined) void apiFotos<{vaga: number; cor: string; amostra: string}[]>("?acao=capitulos-familia")
-      .then(lista => setCor(lista.find(item => item.vaga === vaga))).catch(() => setCor(undefined));
-    if (vaga !== undefined) void Promise.all([db.rpc("historico_jogos"), db.rpc("pontos_das_missoes")]).then(([jogos, missoes]) => {
-      if (!jogos.error && !missoes.error) setPontos(classificar(pessoas, jogos.data ?? [], missoes.data ?? {}).find(p => p.vaga === vaga)?.total);
-    });
     return () => { consultaAtual.current++; };
   }, [vaga, postId, missaoId, pessoas]);
+
+  const feedPrincipal = vaga === undefined && !postId && !missaoId;
+  useEffect(() => {
+    const salvo = volta.current;
+    if (!feedPrincipal || carregando || !salvo || !posts.some(post => post.id === salvo.id)) return;
+    const quadro = requestAnimationFrame(() => {
+      const cartao = document.getElementById("post-" + salvo.id);
+      if (cartao) window.scrollBy(0, cartao.getBoundingClientRect().top - salvo.topo);
+      retornos.delete(eu.usuario_id ?? "");
+      try { sessionStorage.removeItem("ohana-volta-feed:" + eu.usuario_id); } catch {}
+      volta.current = undefined;
+    });
+    return () => cancelAnimationFrame(quadro);
+  }, [posts, carregando, feedPrincipal, eu.usuario_id]);
 
   async function publicar(tipo: TipoPublicacao, form: FormData) {
     const id = crypto.randomUUID();
@@ -86,9 +103,10 @@ export function Feed({ pessoas, eu, vaga, postId }: { pessoas: Pessoa[]; eu: Pes
   return <section className="ohana-feed">
     {perfil || postId || missaoId ? <header className="feed-topo">
       {perfil && <Avatar pessoa={perfil} />}
-      <h1>{perfil?.nome ?? "Publicação"}</h1>
-      {perfil && cor && <span className="feed-cor"><i style={{ backgroundColor: cor.amostra }} />{cor.cor}</span>}
-      {perfil && pontos !== undefined && <span><Trophy size={16} /> {pontos} pontos</span>}
+      <div className="perfil-viajante__identidade">
+        <h1>{perfil?.nome ?? "Publicação"}</h1>
+        {perfil && <DadosViajante vaga={perfil.vaga} />}
+      </div>
     </header> : <>
       <h1 className="feed-titulo-visualmente-oculto">Feed da família</h1>
       <Stories pessoas={pessoas} eu={eu} />
@@ -99,24 +117,32 @@ export function Feed({ pessoas, eu, vaga, postId }: { pessoas: Pessoa[]; eu: Pes
     </>}
     {compor && <CriarPublicacao fechar={() => setCompor(false)} publicar={publicar} />}
     {mensagem && <p className="feed-aviso" role="status">{mensagem}</p>}
-    {estado && <p className="feed-aviso feed-aviso--erro" role="alert">{estado} <button onClick={() => void carregar()}>Atualizar</button></p>}
-    {carregando && <p className="feed-aviso" role="status"><LoaderCircle className="feed-girando" size={16} /> Carregando publicações…</p>}
+    {estado && <p className="feed-aviso feed-aviso--erro" role="alert">{estado} <button onClick={() => void carregar()}>Tentar novamente</button></p>}
+    {carregando && !posts.length && <p className="feed-aviso" role="status"><LoaderCircle className="feed-girando" size={16} /> Carregando publicações…</p>}
     {!carregando && !posts.length && !estado && <div className="feed-vazio"><Image size={24} aria-hidden="true" /><p>{postId || missaoId ? "Publicação indisponível." : perfil ? "Este viajante ainda não publicou fotos." : "Ainda não há publicações."}</p></div>}
     <div className={perfil ? "feed-grade" : "feed-lista"}>
-      {posts.map(post => <Cartao key={post.id} post={post} pessoas={pessoas} eu={eu} mini={Boolean(perfil)} remover={() => setPosts(lista => lista.filter(p => p.id !== post.id))} />)}
+      {posts.map(post => <Cartao key={post.id} post={post} pessoas={pessoas} eu={eu} mini={Boolean(perfil)} comentariosIniciais={feedPrincipal && volta.current?.id === post.id && volta.current.comentarios} aoAbrir={feedPrincipal ? (topo, comentarios) => {
+        retornos.set(eu.usuario_id ?? "", { id: post.id, topo, comentarios, quantidade: posts.length });
+        try { sessionStorage.setItem("ohana-volta-feed:" + eu.usuario_id, JSON.stringify(retornos.get(eu.usuario_id ?? ""))); } catch {}
+      } : undefined} remover={() => setPosts(lista => lista.filter(p => p.id !== post.id))} />)}
     </div>
     {mais && <button disabled={carregando} onClick={() => void carregar(true)}>Ver mais</button>}
   </section>;
 }
 
-function Cartao({ post, pessoas, eu, mini, remover }: { post: Post; pessoas: Pessoa[]; eu: Pessoa; mini: boolean; remover: () => void }) {
+function Cartao({ post, pessoas, eu, mini, remover, comentariosIniciais, aoAbrir }: {
+  post: Post; pessoas: Pessoa[]; eu: Pessoa; mini: boolean; remover: () => void;
+  comentariosIniciais?: boolean; aoAbrir?: (topo: number, comentarios: boolean) => void;
+}) {
   const [detalhes, setDetalhes] = useState<{ instrucao: string; complemento: string | null; revelado: boolean }>();
   const [confirmarGrupo, setConfirmarGrupo] = useState(false);
   const [comparacao, setComparacao] = useState<string[]>([]);
   const [extras, setExtras] = useState<string[]>([]);
   const [adivinhar, setAdivinhar] = useState(false);
   const [imagem, setImagem] = useState<string>();
-  const [aberto, setAberto] = useState(false);
+  const [aberto, setAberto] = useState(Boolean(comentariosIniciais));
+  const [carregandoComentarios, setCarregandoComentarios] = useState(false);
+  const [erroComentarios, setErroComentarios] = useState(false);
   const [comentarios, setComentarios] = useState<Comentario[]>([]);
   const [totalComentarios, setTotalComentarios] = useState(0);
   const [reacoesPost, setReacoesPost] = useState<{ autor: string; valor: number }[]>([]);
@@ -143,6 +169,7 @@ function Cartao({ post, pessoas, eu, mini, remover }: { post: Post; pessoas: Pes
 
   useEffect(() => {
     if (!mini) {
+      if (comentariosIniciais) void lerComentarios();
       void lerReacoes();
       void db.from("feed_comentarios").select("id", { count: "exact", head: true }).eq("post", post.id)
         .then(({count}) => setTotalComentarios(count ?? 0));
@@ -172,9 +199,12 @@ function Cartao({ post, pessoas, eu, mini, remover }: { post: Post; pessoas: Pes
   }
 
   async function lerComentarios() {
-    const { data, error } = await db.from("feed_comentarios").select("id,autor,texto,palpite").eq("post", post.id).order("criado_em").limit(100);
-    if (error) setEstado("Não foi possível carregar os comentários.");
-    else { setComentarios(data); setTotalComentarios(data.length); }
+    setCarregandoComentarios(true);
+    setErroComentarios(false);
+    const { data, error } = await db.from("feed_comentarios").select("id,autor,texto,palpite").eq("post", post.id).order("criado_em", { ascending: false }).order("id", { ascending: false }).limit(100);
+    setCarregandoComentarios(false);
+    if (error) setErroComentarios(true);
+    else { setComentarios([...data].reverse()); setTotalComentarios(data.length); }
   }
 
   async function escolher(tipo: "voto" | "reacao", valor: number) {
@@ -199,14 +229,17 @@ function Cartao({ post, pessoas, eu, mini, remover }: { post: Post; pessoas: Pes
     setOcupado(true);
     const { error } = await db.from("feed_comentarios").insert({ post: post.id, texto: texto.trim() });
     if (error) setEstado("Não foi possível enviar o comentário.");
-    else { form.reset(); await lerComentarios(); }
+    else { form.reset(); await lerComentarios(); form.querySelector("input")?.focus({ preventScroll: true }); }
     setOcupado(false);
   }
 
   if (mini) return <a href={"/feed/" + post.id} aria-label={post.texto || "Abrir foto"}>{imagem ? <img src={imagem} alt="" loading="lazy" /> : post.texto}</a>;
   const totalVotos = Object.values(resultado).reduce((total, quantidade) => total + quantidade, 0);
   const encerrou = Date.now() >= Date.parse(post.criado_em) + 86400000;
-  return <article className="feed-cartao">
+  return <article id={"post-" + post.id} className="feed-cartao" onClickCapture={evento => {
+    if (evento.target instanceof Element && evento.target.closest("a[href^='/feed/'],a[href^='/perfil/']"))
+      aoAbrir?.(evento.currentTarget.getBoundingClientRect().top, aberto);
+  }}>
     <CabecalhoPublicacao id={post.id} pessoa={pessoa} vaga={post.vaga} criadoEm={post.criado_em} />
     {detalhes && <p><strong>{post.texto}</strong><br />{detalhes.instrucao}</p>}
     {(post.foto || post.missao) && !(post.texto === "Álbum de família, versão praia" && extras.length) && <div className="feed-foto" data-missao={Boolean(post.missao)}>{imagem && <a href={"/feed/" + post.id} aria-label="Abrir publicação"><img src={imagem} alt={post.texto || "Foto da viagem"} loading="lazy" /></a>}</div>}
@@ -255,7 +288,9 @@ function Cartao({ post, pessoas, eu, mini, remover }: { post: Post; pessoas: Pes
       {!detalhes && !post.opcoes && post.texto && <p className="feed-legenda"><a href={"/perfil/" + post.vaga}>{pessoa?.nome}</a> {post.texto}</p>}
     </RodapePublicacao>
     {aberto && <div className="feed-comentarios">
-      {!comentarios.length && <p className="feed-aviso">Seja a primeira pessoa a comentar.</p>}
+      {carregandoComentarios && !comentarios.length && <p role="status">Carregando comentários…</p>}
+      {erroComentarios && <p role="alert">Comentários indisponíveis. <button type="button" onClick={lerComentarios}>Tentar novamente</button></p>}
+      {!comentarios.length && !carregandoComentarios && !erroComentarios && <p className="feed-aviso">Seja a primeira pessoa a comentar.</p>}
       {comentarios.map(c => <div key={c.id}><div className="feed-comentario">
         <Avatar pessoa={pessoas.find(p => p.usuario_id === c.autor)} />
         <p><strong>{pessoas.find(p => p.usuario_id === c.autor)?.nome}</strong>{c.texto}</p>
