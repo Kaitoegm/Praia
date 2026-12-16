@@ -16,6 +16,7 @@ export function Stories({ pessoas, eu }: { pessoas: Pessoa[]; eu: Pessoa }) {
   const [erro, setErro] = useState("");
   const dialogo = useRef<HTMLDialogElement>(null);
   const progresso = useRef<HTMLElement>(null);
+  const midiaPronta = useRef(false);
   const pausa = useRef(false);
   const inicioToque = useRef(0);
   const grupos = new Map<number, Story[]>();
@@ -57,6 +58,7 @@ export function Stories({ pessoas, eu }: { pessoas: Pessoa[]; eu: Pessoa }) {
   function navegar(direcao: number) {
     const indice = ordem.findIndex(s => s.id === ativo);
     if (indice === 0 && direcao < 0) return;
+    midiaPronta.current = false;
     setAtivo(ordem[indice + direcao]?.id);
   }
 
@@ -66,16 +68,17 @@ export function Stories({ pessoas, eu }: { pessoas: Pessoa[]; eu: Pessoa }) {
     pausa.current = false;
     setVistos(anteriores => anteriores.includes(atual.id) ? anteriores : [...anteriores, atual.id]);
     void db.rpc("story_marcar_visto", { p_story: atual.id });
+    const movimentoReduzido = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let quadro = 0;
     let decorrido = 0;
     let ultimo = performance.now();
     const animar = (agora: number) => {
-      if (!pausa.current && !document.hidden) decorrido += Math.min(agora - ultimo, 100);
+      if (midiaPronta.current && !pausa.current && !document.hidden) decorrido += Math.min(agora - ultimo, 100);
       ultimo = agora;
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (!movimentoReduzido) {
         progresso.current?.style.setProperty("--progresso", String(Math.min(decorrido / duracao, 1)));
       }
-      if (decorrido >= duracao) setAtivo(seguinte);
+      if (decorrido >= duracao) { midiaPronta.current = false; setAtivo(seguinte); }
       else quadro = requestAnimationFrame(animar);
     };
     quadro = requestAnimationFrame(animar);
@@ -114,7 +117,7 @@ export function Stories({ pessoas, eu }: { pessoas: Pessoa[]; eu: Pessoa }) {
         const pessoa = pessoas.find(p => p.vaga === vaga);
         const primeiro = lista.find(s => !vistos.includes(s.id)) ?? lista[0];
         return <button type="button" key={vaga} className="stories-pessoa"
-          aria-label={"Ver stories de " + pessoa?.nome} onClick={() => setAtivo(primeiro.id)}>
+          aria-label={"Ver stories de " + pessoa?.nome} onClick={() => { midiaPronta.current = false; setAtivo(primeiro.id); }}>
           <span className="stories-anel" data-visto={lista.every(s => vistos.includes(s.id))}>
             {pessoa?.avatar ? <img src={pessoa.avatar} alt="" /> : pessoa?.nome[0]}
           </span><span>{pessoa?.nome}</span>
@@ -138,7 +141,7 @@ export function Stories({ pessoas, eu }: { pessoas: Pessoa[]; eu: Pessoa }) {
           <span key={s.id}><i ref={s.id === atual.id ? progresso : undefined}
             style={s.id !== atual.id ? { transform: `scaleX(${i < lista.findIndex(x => x.id === atual.id) ? 1 : 0})` } : undefined} /></span>)}</div>
         <header><a href={"/perfil/" + atual.vaga}>{autor?.nome}</a><button type="button" aria-label="Fechar story" onClick={fechar}><X /></button></header>
-        {atual.foto ? <img className="stories-imagem" src={atual.foto} alt={atual.legenda || "Foto do story"} /> : <p>Foto indisponível.</p>}
+        {atual.foto ? <img key={atual.id} className="stories-imagem" onLoad={() => { midiaPronta.current = true; }} onError={() => { midiaPronta.current = true; }} src={atual.foto} alt={atual.legenda || "Foto do story"} /> : <p>Foto indisponível.</p>}
         <div className="stories-toque" onPointerDown={() => { pausa.current = true; inicioToque.current = performance.now(); }}
           onClickCapture={e => {
             if (e.detail && inicioToque.current && performance.now() - inicioToque.current > 350) e.stopPropagation();
