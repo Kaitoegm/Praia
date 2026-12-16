@@ -1,3 +1,4 @@
+import { DadosViajante } from "./DadosViajante";
 import { BookOpen, Check, ChevronRight, Map, UsersRound } from "lucide-react";
 import { useState, type MouseEvent } from "react";
 import { db, type Pessoa } from "./client";
@@ -62,12 +63,20 @@ export function Perfil({
   }
 
   return (
-    <section className="perfil-viajante" aria-labelledby="nome-do-viajante">
+    <section className="perfil-viajante" data-previsualizando={Boolean(foto)} aria-labelledby="nome-do-viajante">
       <div className="perfil-viajante__cartao">
-        <FotoPerfil foto={pessoa.avatar} arquivo={foto} ocupado={busy} escolher={arquivo => { setFoto(arquivo); setMsg(""); }}
+        <FotoPerfil foto={pessoa.avatar} arquivo={foto} ocupado={busy} escolher={arquivo => {
+            if (!arquivo.size || arquivo.size > 15 * 1024 * 1024) {
+              setMsg("Escolha uma foto de até 15 MB.");
+              return;
+            }
+            setFoto(arquivo);
+            setMsg("");
+          }}
           identidade={<div className="perfil-viajante__identidade">
             <small>Meu perfil</small>
             <h1 id="nome-do-viajante">{pessoa.nome}</h1>
+            <DadosViajante vaga={pessoa.vaga} />
           </div>} />
         {foto && <div className="perfil-viajante__editar">
           <button className="acao-perfil" type="button" disabled={busy} onClick={salvar}>
