@@ -119,3 +119,5 @@
   outline:2px solid #93603b;
   outline-offset:2px;
 }
+.agenda-dias button[aria-current=date] {box-shadow:inset 0 -2px #c58747}
+.agenda-dias button small {font-size:.68rem;line-height:1.05}
