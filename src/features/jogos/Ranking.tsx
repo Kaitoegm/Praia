@@ -66,7 +66,6 @@ export function Ranking({
     anterior: number;
   } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [grupo, setGrupo] = useState(0);
   const [historico, setHistorico] = useState("");
   const ultimaLeitura = useRef<Resultado[] | null>(null);
   const [anteriorRows, setAnteriorRows] = useState<Resultado[]>([]);
@@ -133,9 +132,6 @@ export function Ranking({
   }
   const inscritos = pessoas.filter((p) => p.usuario_id && p.avatar);
   const anterior = classificar(inscritos, anteriorRows, missoes);
-  const porPagina = 4;
-  const paginas = Math.ceil(inscritos.length / porPagina);
-  const inicio = Math.max(0, Math.min(grupo, paginas - 1)) * porPagina;
   const rodadaAtual = rows?.find(r => r.id === historico) ?? rows?.[0];
   if (nova && eu?.vaga === 1)
     return (
@@ -171,15 +167,9 @@ export function Ranking({
       ) : (
         <>
           {rows.length === 0 && <p>O primeiro jogo ainda vai começar.</p>}
-          {paginas > 1 && <label className="seletor-lista">Participantes
-            <select aria-label="Participantes" value={inicio / porPagina} onChange={e => setGrupo(Number(e.target.value))}>
-              {Array.from({length: paginas}, (_, i) => <option key={i} value={i}>
-                {i * porPagina + 1} a {Math.min((i + 1) * porPagina, inscritos.length)} de {inscritos.length}
-              </option>)}
-            </select>
-          </label>}
+
           <ol className="placar" aria-label="Classificação">
-            {classificar(inscritos, rows, missoes).slice(inicio, inicio + porPagina).map((p) => (
+            {classificar(inscritos, rows, missoes).map((p) => (
               <li key={p.vaga + ":" + p.total + ":" + p.posicao}
                 data-atualizado={anterior.some(a => a.vaga === p.vaga && (a.total !== p.total || a.posicao !== p.posicao))}
                 data-lider={p.posicao === 1 && p.total > 0}>

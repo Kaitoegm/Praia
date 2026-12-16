@@ -155,6 +155,7 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
   const lista = rows.filter(
     (a) => localDate(a.inicio, viagem.fuso).toPlainDate().toString() === dia,
   );
+  const hoje = Temporal.Now.plainDateISO(viagem.fuso).toString();
   const days = [];
   const primeiroDia = Temporal.PlainDate.from(viagem.inicio);
   const duracao =
@@ -181,7 +182,7 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
       <header className="folha-titulo">
         <div>
           <h1>Agenda da viagem</h1>
-          <p>{primeiroDia.toLocaleString("pt-BR", { day: "numeric", month: "short" })} — {Temporal.PlainDate.from(viagem.fim).toLocaleString("pt-BR", { day: "numeric", month: "short", year: "numeric" })}</p>
+          <p>{duracao === 1 ? primeiroDia.toLocaleString("pt-BR", { day: "numeric", month: "long", year: "numeric" }) : <>{primeiroDia.toLocaleString("pt-BR", { day: "numeric", month: "short" })} — {Temporal.PlainDate.from(viagem.fim).toLocaleString("pt-BR", { day: "numeric", month: "short", year: "numeric" })}</>}</p>
         </div>
         <img src="/selo-orla.webp" width="64" height="66" alt="" />
       </header>
@@ -218,16 +219,18 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
                     day: "numeric",
                     month: "long",
                   })}
+                  aria-current={d.toString() === hoje ? "date" : undefined}
                   aria-pressed={d.toString() === dia}
                   onClick={() => setDia(d.toString())}
                 >
                   {d.toLocaleString("pt-BR", { weekday: "short" })}
                   <strong>{d.day}</strong>
+                  {d.toString() === hoje && <small aria-hidden="true">Hoje</small>}
                 </button>
               ))}
             </div>
           )}
-          {proxima && (
+          {proxima && !lista.some(a => a.id === proxima.id) && (
             <button className="proxima agenda-cartao" type="button" aria-haspopup="dialog" onClick={() => setDetalheId(proxima.id)}>
               <span className="agenda-cartao__icone"><ProximoIcone size={20} aria-hidden="true" /></span>
               <span className="agenda-cartao__texto">
@@ -244,7 +247,7 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
             <div className="agenda-cartoes">
               {lista.map(a => {
                 const Icone = icones[iconeDaAtividade(a.id)].Icone;
-                return <article key={a.id} className="agenda-cartao-item" data-cancelada={a.cancelada}>
+                return <article key={a.id} className={a.id === proxima?.id ? "agenda-cartao-item proxima" : "agenda-cartao-item"} data-cancelada={a.cancelada}>
                   <button className="agenda-cartao" type="button" aria-haspopup="dialog" onClick={() => setDetalheId(a.id)}>
                     <span className="agenda-cartao__icone"><Icone size={20} aria-hidden="true" /></span>
                     <span className="agenda-cartao__texto">

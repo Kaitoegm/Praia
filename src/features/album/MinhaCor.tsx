@@ -237,11 +237,11 @@ export function MinhaCor({
       {familia && recadoAviso && <p role="status">{recadoAviso}</p>}
       {erro && (
         <p role="alert">
-          {erro} <button onClick={carregar}>Atualizar</button>
+          {erro} <button onClick={carregar}>Tentar novamente</button>
         </p>
       )}
       {(familia ? !familiaCarregada : !missao) ? (
-        <p>Carregando álbum…</p>
+        !erro && <p role="status">Carregando álbum…</p>
       ) : (
         <>
           {!familia && !missao?.cor ? (
@@ -260,6 +260,7 @@ export function MinhaCor({
               </header>}
               {(!familia || capitulos.length > 0) && <LivroAlbum key={familia ? capitulos.map(c => c.cor).join("|") : "pessoal"} corPessoal={missao?.cor?.nome ?? ""}
                 memoria={familia ? paginaFamilia : paginaPessoal} familia={familia}
+                temRascunho={posicao => rascunhos.includes(usuario + ":" + posicao)}
                 recemPublicada={familia ? undefined : recemPublicada} pessoas={pessoas} capitulos={capitulos} fotos={familia ? compartilhadas : fotos} abrir={abrir} />}
               {familia && (!capitulos.length || !compartilhadas.length) && (
                 <div className="sorteio">
