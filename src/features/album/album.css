@@ -195,3 +195,8 @@ body:has(.caderno){background:linear-gradient(90deg,#f1ece3e8,#f4eee5d4),url('/p
   font-weight: 700;
 }
 .caixa-avisos__ativar:disabled { opacity: .68; cursor: wait; }
+.shell.caderno main {padding-inline:clamp(7px,2.6vw,20px)}
+.shell.caderno .ficha-capitulo {padding-block:3px;margin-block:3px;min-height:44px}
+.shell.caderno .ficha-capitulo .retrato-capitulo {width:31px;height:31px}
+.shell.caderno .marinho-controles {padding-block:2px;margin-block:0}
+.marinho-marca-rascunho {position:absolute;top:2px;right:2px;padding:2px;background:#fff8e9;border-radius:4px;color:#584022}
