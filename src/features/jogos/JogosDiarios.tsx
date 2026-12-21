@@ -1,5 +1,5 @@
 import { formatos } from "./formatos";
-import { Camera, ChevronRight, CircleCheck, Image as IconeFoto, Sparkles, X } from "lucide-react";
+import { Camera, ChevronRight, CircleCheck, Heart, Image as IconeFoto, Sparkles, Trophy, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { db, type Pessoa, type Viagem } from "../acesso/client";
 import { apiFotos } from "../album/fotos";
@@ -87,10 +87,23 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
   const consultaFoto = useRef(0);
   const historicoExpandido = useRef(false);
   const [arquivosExtras, setArquivosExtras] = useState<Record<string, string>>({});
+  const [previaPrincipal, setPreviaPrincipal] = useState<string>("");
+  const [filtroGaleria, setFiltroGaleria] = useState<"todas" | "minhas">("todas");
+  const [memorias, setMemorias] = useState<{ missoes_concluidas: number; participantes_ativos: number; total_posts: number } | null>(null);
   const versao = useRef(0);
   const atualizando = useRef(false);
   const [dia, setDia] = useState(() => diaDaViagem(viagem.fuso));
   const dentroDaViagem = dia >= viagem.inicio && dia <= viagem.fim;
+
+  useEffect(() => {
+    if (!arquivo) {
+      setPreviaPrincipal("");
+      return;
+    }
+    const url = URL.createObjectURL(arquivo);
+    setPreviaPrincipal(url);
+    return () => URL.revokeObjectURL(url);
+  }, [arquivo]);
 
   const carregar = useCallback(async () => {
     const n = ++versao.current;
@@ -102,12 +115,15 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
       setArquivosExtras({});
     }
     try {
-      const [res, fotos] = await Promise.all([
-        db.rpc("missao_do_dia"), apiFotos<Registro[]>("?acao=galeria-missoes"),
+      const [res, fotos, resumo] = await Promise.all([
+        db.rpc("missao_do_dia"),
+        apiFotos<Registro[]>("?acao=galeria-missoes"),
+        db.rpc("memorias_da_viagem"),
       ]);
       if (res.error) throw res.error;
       if (n !== versao.current) return;
       setMissao(res.data);
+      if (!resumo.error && resumo.data) setMemorias(resumo.data);
       const manterHistorico = historicoExpandido.current;
       setGaleria(atuais => manterHistorico && fotos.length === 18
         ? [...fotos, ...atuais.filter(a => !fotos.some(b => b.id === a.id))]
@@ -149,6 +165,9 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
   }, [fotoId]);
 
   const nome = (vaga: number) => pessoas.find(p => p.vaga === vaga)?.nome ?? "Participante";
+  const galeriaFiltrada = filtroGaleria === "minhas"
+    ? galeria.filter(r => r.vaga === eu?.vaga)
+    : galeria;
   const proxima = galeria.at(-1)?.proxima;
 
   async function carregarMais() {
@@ -188,30 +207,34 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
     const formulario = new FormData(e.currentTarget);
     setEnviando(true);
     setRetorno("");
+    const caminhosEnviados: string[] = [];
     try {
       const usarZoom = missao.titulo === "Caça ao zoom" && zoomAutomatico;
       const foto = await prepararFoto(arquivo, usarZoom ? Number(formulario.get("zoom")) : 1);
       if (formatos[missao.titulo]) {
-        const caminhos: string[] = [];
         for (const adicional of usarZoom ? [arquivo] : formulario.getAll("complemento-foto")) {
           if (!(adicional instanceof File) || !adicional.size || !eu?.usuario_id) throw Error("Selecione todas as fotos da missão.");
           const caminho = eu.usuario_id + "/" + crypto.randomUUID();
           const imagem = await prepararFoto(adicional, 1, true);
           const { error } = await db.storage.from("feed-privado").upload(caminho, imagem, { contentType: "image/jpeg" });
           if (error) throw error;
-          caminhos.push(caminho);
+          caminhosEnviados.push(caminho);
         }
         const { error } = await db.rpc("preparar_missao_feed", {
-          p_missao: missao.id, p_complemento: formulario.get("complemento") ?? "", p_fotos: caminhos,
+          p_missao: missao.id, p_complemento: formulario.get("complemento") ?? "", p_fotos: caminhosEnviados,
         });
         if (error) throw error;
       }
       await apiFotos(`?acao=enviar-missao&id=${missao.id}`, foto);
       setArquivo(undefined);
-      setRetorno("Foto compartilhada em Jogos.");
+      setArquivosExtras({});
+      setRetorno("Mais uma memória da família guardada! ✨");
       historicoExpandido.current = false;
       await carregar();
     } catch (erro) {
+      if (caminhosEnviados.length) {
+        await db.storage.from("feed-privado").remove(caminhosEnviados).catch(() => {});
+      }
       setRetorno(erro instanceof Error ? erro.message : "Não foi possível enviar a foto. Tente novamente.");
     } finally {
       setEnviando(false);
@@ -297,6 +320,16 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
   return (
     <section className="jogos-diarios">
       <h1>Jogos da família</h1>
+      {memorias && (memorias.missoes_concluidas > 0 || memorias.total_posts > 0) && (
+        <div className="jogos-memorias" aria-label="Memórias da família">
+          <Heart size={20} aria-hidden="true" />
+          <p>
+            Juntos, vocês já criaram{" "}
+            <strong>{memorias.missoes_concluidas} {memorias.missoes_concluidas === 1 ? "missão concluída" : "missões concluídas"}</strong>
+            {memorias.total_posts > 0 && <> e <strong>{memorias.total_posts} {memorias.total_posts === 1 ? "memória no feed" : "memórias no feed"}</strong></>}!
+          </p>
+        </div>
+      )}
       {erro && <p role="alert">{erro} <button onClick={carregar}>Tentar novamente</button></p>}
       <section className="jogos-diarios__missao" aria-labelledby="missao-do-dia">
         <div className="jogos-diarios__titulo">
@@ -311,18 +344,45 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
                 <span className="jogos-diarios__pontos">{missao.concluida ? `${missao.pontos} pts` : "+5 pts"}</span>
               </div>
               <p>{missao.instrucao}</p>
-              {parceiros.length > 0 && <p>Com {parceiros.join(", ")}</p>}
+              {parceiros.length > 0 && (
+                <div className="jogos-parceiros">
+                  <span>Em grupo com:</span>
+                  {parceiros.map(nomeParceiro => {
+                    const p = pessoas.find(x => x.nome === nomeParceiro);
+                    return (
+                      <a key={nomeParceiro} href={p ? "/perfil/" + p.vaga : "#"} className="jogos-parceiro-chip">
+                        {p?.avatar ? <img src={p.avatar} alt="" /> : <span aria-hidden="true">{nomeParceiro[0]}</span>}
+                        {nomeParceiro}
+                      </a>
+                    );
+                  })}
+                </div>
+              )}
               {missao.referencia && <img className="jogos-diarios__referencia" src={missao.referencia} alt="Referência visual da missão" />}
               {missao.concluida ? (
-                <p className="jogos-diarios__concluida"><CircleCheck size={19} aria-hidden="true" />
-                  {missao.pontos ? "Missão concluída · 5 pontos no ranking" : "Missão concluída · pontos retirados"}
-                </p>
+                <div className="jogos-concluida-bloco">
+                  <p className="jogos-diarios__concluida"><CircleCheck size={19} aria-hidden="true" />
+                    {missao.pontos ? "Mais uma memória guardada! · +5 pontos no ranking" : "Missão concluída · pontuação ajustada"}
+                  </p>
+                  <div className="jogos-concluida-acoes">
+                    <a className="botao-ohana" href="/feed"><Sparkles size={16} aria-hidden="true" /> Ver no Feed</a>
+                    <a className="botao-ohana botao-ohana--secundario" href="/ranking"><Trophy size={16} aria-hidden="true" /> Ver Ranking</a>
+                  </div>
+                </div>
               ) : (
                 <form className="jogos-diarios__envio" onSubmit={enviar} key={missao.id}>
                   <p className="jogos-diarios__fotos-prontas" aria-live="polite">{Number(Boolean(arquivo)) +
                     (missao.titulo === "Caça ao zoom" && zoomAutomatico ? 0 : formatos[missao.titulo]?.fotos?.filter(rotulo => arquivosExtras[rotulo]).length ?? 0)}
                     /{1 + (missao.titulo === "Caça ao zoom" && zoomAutomatico ? 0 : formatos[missao.titulo]?.fotos?.length ?? 0)} fotos selecionadas
                   </p>
+                  {previaPrincipal && (
+                    <figure className="jogos-previa-foto">
+                      <img src={previaPrincipal} alt="Prévia da foto selecionada" />
+                      <button type="button" aria-label="Trocar foto" onClick={() => setArquivo(undefined)}>
+                        <X size={16} aria-hidden="true" />
+                      </button>
+                    </figure>
+                  )}
                   <label className="jogos-diarios__seletor">
                     <Camera size={18} aria-hidden="true" />
                     <span>{arquivo?.name ?? "Escolher foto"}</span>
@@ -373,26 +433,38 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
         )
       )}
       <section aria-labelledby="fotos-das-missoes">
-        <h2 id="fotos-das-missoes">Fotos das missões</h2>
-        {!carregando && !erro && !galeria.length && <p>As fotos enviadas pela família aparecem aqui.</p>}
+        <div className="jogos-galeria-topo">
+          <h2 id="fotos-das-missoes">Fotos das missões</h2>
+          {galeria.length > 0 && (
+            <div className="jogos-galeria-filtro" role="group" aria-label="Filtrar fotos">
+              <button type="button" aria-pressed={filtroGaleria === "todas"} onClick={() => setFiltroGaleria("todas")}>Todas</button>
+              <button type="button" aria-pressed={filtroGaleria === "minhas"} onClick={() => setFiltroGaleria("minhas")}>Minhas</button>
+            </div>
+          )}
+        </div>
+        {!carregando && !erro && !galeriaFiltrada.length && (
+          <p>{filtroGaleria === "minhas" ? "Você ainda não enviou fotos de missões." : "As fotos enviadas pela família aparecem aqui."}</p>
+        )}
         <div className="jogos-diarios__galeria">
-          {galeria.map(registro => (
+          {galeriaFiltrada.map(registro => (
             <button className="jogos-diarios__foto" key={registro.id} type="button" onClick={() => void abrir(registro)}>
               <span className="jogos-diarios__miniatura">
                 {registro.mini ? <img src={registro.mini} alt="" loading="lazy" decoding="async" /> :
                   <IconeFoto size={24} aria-hidden="true" />}
+                <span className="jogos-foto-badge" data-retirada={Boolean(registro.retirada_em)}>
+                  {registro.retirada_em ? "Ajustado" : `+${registro.pontos} pts`}
+                </span>
               </span>
               <span className="jogos-diarios__legenda">
                 <strong>{nome(registro.vaga)}</strong>
                 <span>{registro.titulo}</span>
                 <time dateTime={registro.dia}>{formatarDia(registro.dia)}</time>
-                {registro.retirada_em && <span>Pontos retirados</span>}
               </span>
               <ChevronRight size={16} aria-hidden="true" />
             </button>
           ))}
         </div>
-        {proxima && <button className="botao-ohana" type="button" disabled={mais} onClick={carregarMais}>Mais fotos</button>}
+        {proxima && filtroGaleria === "todas" && <button className="botao-ohana" type="button" disabled={mais} onClick={carregarMais}>Mais fotos</button>}
       </section>
 
       {aberta && (
@@ -419,7 +491,7 @@ export function JogosDiarios({ viagem, eu, pessoas, frase, publicarFrase, usarNo
                 <button className="botao-ohana" disabled={acaoFoto}>Confirmar retirada de 5 pontos</button>
                 <button type="button" onClick={() => setEditando(false)} disabled={acaoFoto}>Cancelar</button>
               </form>
-            ) : <button className="jogos-diarios__retirar" type="button" onClick={() => setEditando(true)}>Retirar pontos</button>
+            ) : <button className="jogos-diarios__retirar" type="button" onClick={() => setEditando(true)}>Ajustar pontos</button>
           )}
         </dialog>
       )}

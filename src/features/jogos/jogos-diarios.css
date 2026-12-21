@@ -163,3 +163,213 @@
 .jogos-diarios__retirar { margin-inline-start: 8px; }
 
 .jogos-diarios__frase-publicada { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+/* Gamificação AMP — memórias coletivas, prévias, parceiros e pódio leve */
+.jogos-memorias {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .75rem .95rem;
+  border: 1px solid #b9d7ca;
+  border-radius: 16px;
+  background: linear-gradient(120deg, #e7f6ef, #fffaf0);
+  color: #103e50;
+  font-size: .94rem;
+}
+.jogos-memorias > svg {
+  flex: none;
+  color: #0d857d;
+}
+.jogos-memorias p {
+  margin: 0;
+  line-height: 1.4;
+}
+.jogos-parceiros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+  font-size: .88rem;
+  color: #2f4b4f;
+}
+.jogos-parceiro-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .2rem .55rem .2rem .22rem;
+  border: 1px solid #b9d7ca;
+  border-radius: 999px;
+  background: #fffcf5;
+  color: #103e50;
+  text-decoration: none;
+  font-weight: 600;
+}
+.jogos-parceiro-chip img,
+.jogos-parceiro-chip span {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  background: #d4ece5;
+  font-size: .75rem;
+}
+.jogos-concluida-bloco {
+  display: grid;
+  gap: .65rem;
+}
+.jogos-concluida-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.jogos-previa-foto {
+  position: relative;
+  margin: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #abcfc0;
+  background: #fffcf5;
+}
+.jogos-previa-foto img {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+}
+.jogos-previa-foto button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #103e50cc;
+  color: white;
+}
+.jogos-galeria-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+.jogos-galeria-filtro {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid #ddc8aa;
+  border-radius: 999px;
+  background: #fff5e4;
+}
+.jogos-galeria-filtro button {
+  min-height: 34px;
+  padding: 0 .75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #345861;
+  font-size: .84rem;
+  font-weight: 600;
+}
+.jogos-galeria-filtro button[aria-pressed="true"] {
+  background: #103e50;
+  color: #fffaf0;
+}
+.jogos-foto-badge {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #103e50d9;
+  color: #fffaf0;
+  font-size: .72rem;
+  font-weight: 700;
+}
+.jogos-foto-badge[data-retirada="true"] {
+  background: #7c5848d9;
+}
+
+/* Ranking — pódio leve, barra relativa e detalhamento de origem */
+.ranking-lancar-btn {
+  margin-bottom: .75rem;
+}
+.ranking-podio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+  margin: .75rem 0 1rem;
+}
+.ranking-podio__item {
+  display: grid;
+  justify-items: center;
+  gap: .25rem;
+  padding: .75rem .4rem;
+  border: 1px solid #dbcbb3;
+  border-radius: 16px;
+  background: #fffbf3;
+  color: #103e50;
+  text-decoration: none;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.ranking-podio__item[data-posicao="1"] {
+  border-color: #dfbe72;
+  background: linear-gradient(180deg, #fff4cf, #fffbf3);
+}
+.ranking-podio__medalha {
+  font-size: 1.3rem;
+  line-height: 1;
+}
+.ranking-podio__item .avatar-ranking {
+  width: 44px;
+  height: 44px;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 8px #103e501f;
+}
+.ranking-podio__item strong {
+  font-size: .88rem;
+  line-height: 1.15;
+}
+.ranking-podio__item span:last-child {
+  font-size: .8rem;
+  color: #365f58;
+  font-weight: 700;
+}
+.ranking .placar li[data-eu="true"] {
+  box-shadow: inset 3px 0 0 #0d857d;
+}
+.ranking-pessoa {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.ranking-pessoa .ranking__bonus {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: .76rem;
+  color: #386b60;
+}
+.ranking-barra {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: #e9dfcc;
+  overflow: hidden;
+  margin-top: 2px;
+}
+.ranking-barra i {
+  display: block;
+  height: 100%;
+  width: var(--progresso, 0%);
+  border-radius: inherit;
+  background: linear-gradient(90deg, #149e91, #096d70);
+}

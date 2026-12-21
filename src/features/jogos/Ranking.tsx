@@ -3,9 +3,10 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type FormEvent,
 } from "react";
-import { Trophy } from "lucide-react";
+import { Award, Plus, Trophy } from "lucide-react";
 import { db, type Pessoa } from "../acesso/client";
 import { Rodada } from "./Rodada";
 
@@ -24,12 +25,27 @@ type Resultado = {
     instante: string;
   }[];
 };
-export function classificar(pessoas: Pessoa[], rodadas: Resultado[], missoes: Record<number, number> = {}) {
+type DetalhePontos = { missoes: number; bonus: number };
+export function classificar(
+  pessoas: Pessoa[],
+  rodadas: Resultado[],
+  missoes: Record<number, number> = {},
+  detalhes: Record<number, DetalhePontos> = {},
+) {
   const lista = pessoas
-    .map((p) => ({
-      ...p,
-      total: rodadas.reduce((s, r) => s + (r.pontos[p.vaga] ?? 0), missoes[p.vaga] ?? 0),
-    }))
+    .map((p) => {
+      const jogos = rodadas.reduce((s, r) => s + (r.pontos[p.vaga] ?? 0), 0);
+      const det = detalhes[p.vaga];
+      const ptsMissoes = det ? det.missoes : (missoes[p.vaga] ?? 0);
+      const ptsBonus = det ? det.bonus : 0;
+      return {
+        ...p,
+        jogos,
+        missoes: ptsMissoes,
+        bonus: ptsBonus,
+        total: jogos + ptsMissoes + ptsBonus,
+      };
+    })
     .sort(
       (a, b) =>
         b.total - a.total ||
@@ -55,6 +71,7 @@ export function Ranking({
     [erro, setErro] = useState(""),
     [status, setStatus] = useState("");
   const [missoes, setMissoes] = useState<Record<number, number>>({});
+  const [detalhes, setDetalhes] = useState<Record<number, DetalhePontos>>({});
   const [nova, setNova] = useState(() => new URLSearchParams(location.search).has("nova"));
   function voltarAoRanking() {
     history.replaceState(null, "", "/ranking");
@@ -72,11 +89,14 @@ export function Ranking({
   const seq = useRef(0);
   const reload = useCallback(async () => {
     const n = ++seq.current;
-    const [{ data, error }, bonus] = await Promise.all([
-      db.rpc("historico_jogos"), db.rpc("pontos_das_missoes"),
+    const [{ data, error }, bonus, det] = await Promise.all([
+      db.rpc("historico_jogos"),
+      db.rpc("pontos_das_missoes"),
+      db.rpc("pontos_detalhados"),
     ]);
     if (n !== seq.current) return;
     if (!bonus.error) setMissoes(bonus.data ?? {});
+    if (!det.error && det.data) setDetalhes(det.data);
     if (error) setErro("Não foi possível atualizar os resultados.");
     else {
       if (JSON.stringify(ultimaLeitura.current) !== JSON.stringify(data)) {
@@ -130,8 +150,11 @@ export function Ranking({
         : "Pontuação corrigida.",
     );
   }
-  const inscritos = pessoas.filter((p) => p.usuario_id && p.avatar);
-  const anterior = classificar(inscritos, anteriorRows, missoes);
+  const inscritos = pessoas.filter((p) => p.usuario_id);
+  const anterior = classificar(inscritos, anteriorRows, missoes, detalhes);
+  const classificacao = rows ? classificar(inscritos, rows, missoes, detalhes) : [];
+  const maiorPontuacao = Math.max(1, ...classificacao.map(p => p.total));
+  const podio = classificacao.filter(p => p.total > 0).slice(0, 3);
   const rodadaAtual = rows?.find(r => r.id === historico) ?? rows?.[0];
   if (nova && eu?.vaga === 1)
     return (
@@ -166,23 +189,74 @@ export function Ranking({
         !erro && <p>Carregando resultados…</p>
       ) : (
         <>
-          {rows.length === 0 && <p>O primeiro jogo ainda vai começar.</p>}
+          {eu?.vaga === 1 && (
+            <button
+              className="botao-ohana ranking-lancar-btn"
+              type="button"
+              onClick={() => {
+                history.replaceState(null, "", "/ranking?nova=1");
+                setNova(true);
+              }}
+            >
+              <Plus size={18} aria-hidden="true" />
+              Lançar rodada
+            </button>
+          )}
+          {rows.length === 0 && <p>O primeiro jogo ainda vai começar — as missões e palpites já contam aqui!</p>}
+          {podio.length > 0 && (
+            <div className="ranking-podio" aria-label="Destaques da viagem">
+              {podio.map(p => (
+                <a href={"/perfil/" + p.vaga} key={p.vaga} className="ranking-podio__item" data-posicao={p.posicao}>
+                  <span className="ranking-podio__medalha" aria-hidden="true">
+                    {p.posicao === 1 ? "🥇" : p.posicao === 2 ? "🥈" : "🥉"}
+                  </span>
+                  {p.avatar ? (
+                    <img className="avatar-ranking" src={p.avatar} alt="" />
+                  ) : (
+                    <span className="avatar-ranking iniciais" aria-hidden="true">{p.nome.slice(0, 1)}</span>
+                  )}
+                  <strong>{p.nome}</strong>
+                  <span>{p.total} pts</span>
+                </a>
+              ))}
+            </div>
+          )}
 
           <ol className="placar" aria-label="Classificação">
-            {classificar(inscritos, rows, missoes).map((p) => (
-              <li key={p.vaga + ":" + p.total + ":" + p.posicao}
-                data-atualizado={anterior.some(a => a.vaga === p.vaga && (a.total !== p.total || a.posicao !== p.posicao))}
-                data-lider={p.posicao === 1 && p.total > 0}>
-                <b>{p.posicao}º</b>
-                {p.avatar?<img className="avatar-ranking" src={p.avatar} alt={'Foto de '+p.nome}/>:<span className="avatar-ranking iniciais" aria-hidden="true">{p.nome.slice(0,1)}</span>}
-                <strong>
-                  <a href={"/perfil/" + p.vaga}>{p.nome}</a>
-                  {p.vaga === eu?.vaga ? " · Você" : ""}
-                </strong>
-                <span className="pontos">{p.total} pts</span>
-                {missoes[p.vaga] > 0 && <small className="ranking__bonus">+{missoes[p.vaga]} das missões</small>}
-              </li>
-            ))}
+            {classificacao.map((p) => {
+              const partes = [
+                p.jogos > 0 ? `${p.jogos} jogos` : null,
+                p.missoes > 0 ? `${p.missoes} missões` : null,
+                p.bonus > 0 ? `${p.bonus} palpites` : null,
+              ].filter(Boolean);
+              return (
+                <li key={p.vaga + ":" + p.total + ":" + p.posicao}
+                  style={{ "--progresso": `${Math.round((p.total / maiorPontuacao) * 100)}%` } as CSSProperties}
+                  data-atualizado={anterior.some(a => a.vaga === p.vaga && (a.total !== p.total || a.posicao !== p.posicao))}
+                  data-eu={p.vaga === eu?.vaga}
+                  data-lider={p.posicao === 1 && p.total > 0}>
+                  <b>{p.posicao}º</b>
+                  {p.avatar ? (
+                    <img className="avatar-ranking" src={p.avatar} alt={"Foto de " + p.nome} />
+                  ) : (
+                    <span className="avatar-ranking iniciais" aria-hidden="true">{p.nome.slice(0, 1)}</span>
+                  )}
+                  <div className="ranking-pessoa">
+                    <strong>
+                      <a href={"/perfil/" + p.vaga}>{p.nome}</a>
+                      {p.vaga === eu?.vaga ? " · Você" : ""}
+                    </strong>
+                    {partes.length > 0 && (
+                      <small className="ranking__bonus">
+                        <Award size={12} aria-hidden="true" /> {partes.join(" · ")}
+                      </small>
+                    )}
+                    <span className="ranking-barra" aria-hidden="true"><i /></span>
+                  </div>
+                  <span className="pontos">{p.total} pts</span>
+                </li>
+              );
+            })}
           </ol>
           {rows.length > 0 && <h2>Histórico de rodadas</h2>}
           {rows.length > 1 && <label className="seletor-lista">Rodada

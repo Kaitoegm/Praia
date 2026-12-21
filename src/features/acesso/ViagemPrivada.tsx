@@ -187,12 +187,28 @@ function Area({ id }: { id: string }) {
         ) : (
           <>
             {eu && (path === "/" || /^\/(feed(?:\/[\w-]+)?|perfil\/\d+)$/.test(path)) ? (
-              <Suspense fallback={<p role="status">Carregando publicações…</p>}>
-                <Feed key={path} pessoas={pessoas} eu={eu}
-                  vaga={path.startsWith("/perfil/") ? Number(path.split("/")[2]) : undefined}
-                  postId={path.startsWith("/feed/") ? path.split("/")[2] : undefined}
-                  abrirCompor={comporFeedSinal} />
-              </Suspense>
+              <>
+                {naHomeFeed && frase?.minha_vez && !frase.texto && (
+                  <a
+                    className="ohana-frase-banner"
+                    href="/jogos"
+                    onClick={event => {
+                      event.preventDefault();
+                      history.pushState(null, "", "/jogos");
+                      mostrar("/jogos");
+                    }}
+                  >
+                    <span>✨ É a sua vez de escrever a frase do dia!</span>
+                    <span aria-hidden="true" style={{ flex: "none" }}>→</span>
+                  </a>
+                )}
+                <Suspense fallback={<p role="status">Carregando publicações…</p>}>
+                  <Feed key={path} pessoas={pessoas} eu={eu}
+                    vaga={path.startsWith("/perfil/") ? Number(path.split("/")[2]) : undefined}
+                    postId={path.startsWith("/feed/") ? path.split("/")[2] : undefined}
+                    abrirCompor={comporFeedSinal} />
+                </Suspense>
+              </>
             ) : path === "/agenda" ? (
               <Suspense fallback={aberturaInicial ? <CarregamentoOhana /> : <p role="status">Carregando agenda…</p>}>
                 <Agenda viagem={viagem} admin={eu?.vaga === 1} aberturaInicial={aberturaInicial} />

@@ -3,7 +3,7 @@ import { CriarPublicacao, type TipoPublicacao } from "./CriarPublicacao";
 import { Avatar, CabecalhoPublicacao, RodapePublicacao } from "./PostCard";
 import { Stories } from "./Stories";
 import { formatos } from "../jogos/formatos";
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent as MouseEventReact } from "react";
 import { Camera, ChartNoAxesColumn, ChevronRight, Image, LoaderCircle, Send, Trash2 } from "lucide-react";
 import { db, type Pessoa } from "../acesso/client";
 import { apiFotos } from "../album/fotos";
@@ -154,11 +154,16 @@ function Cartao({ post, pessoas, eu, mini, remover, comentariosIniciais, aoAbrir
   const [erroComentarios, setErroComentarios] = useState(false);
   const [comentarios, setComentarios] = useState<Comentario[]>([]);
   const [totalComentarios, setTotalComentarios] = useState(0);
+  const [bonusComentarios, setBonusComentarios] = useState<Record<string, number>>({});
   const [reacoesPost, setReacoesPost] = useState<{ autor: string; valor: number }[]>([]);
   const [voto, setVoto] = useState<number>();
   const [resultado, setResultado] = useState<Record<number, number>>({});
   const [estado, setEstado] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [mostrarCurtir, setMostrarCurtir] = useState(false);
+  const ultimoToqueDuplo = useRef(0);
+  const temporizadorCurtir = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => { if (temporizadorCurtir.current) clearTimeout(temporizadorCurtir.current); }, []);
   const pessoa = pessoas.find(p => p.vaga === post.vaga);
 
   async function resultados() {
@@ -210,8 +215,12 @@ function Cartao({ post, pessoas, eu, mini, remover, comentariosIniciais, aoAbrir
   async function lerComentarios() {
     setCarregandoComentarios(true);
     setErroComentarios(false);
-    const { data, error } = await db.from("feed_comentarios").select("id,autor,texto,palpite").eq("post", post.id).order("criado_em", { ascending: false }).order("id", { ascending: false }).limit(100);
+    const [{ data, error }, bonusRes] = await Promise.all([
+      db.from("feed_comentarios").select("id,autor,texto,palpite").eq("post", post.id).order("criado_em", { ascending: false }).order("id", { ascending: false }).limit(100),
+      db.rpc("feed_bonus_do_post", { p_post: post.id }),
+    ]);
     setCarregandoComentarios(false);
+    if (!bonusRes.error && bonusRes.data) setBonusComentarios(bonusRes.data);
     if (error) setErroComentarios(true);
     else { setComentarios([...data].reverse()); setTotalComentarios(data.length); }
   }
@@ -228,6 +237,17 @@ function Cartao({ post, pessoas, eu, mini, remover, comentariosIniciais, aoAbrir
       setEstado("Reação enviada.");
     }
     setOcupado(false);
+  }
+
+  function aoTocarDuasVezes(evento: MouseEventReact<HTMLElement>) {
+    if (evento.target instanceof Element && evento.target.closest("button,a,input,textarea,select,label,summary,details,form,.feed-comentarios")) return;
+    const agora = Date.now();
+    if (agora - ultimoToqueDuplo.current > 300) { ultimoToqueDuplo.current = agora; return; }
+    ultimoToqueDuplo.current = 0;
+    if (temporizadorCurtir.current) clearTimeout(temporizadorCurtir.current);
+    setMostrarCurtir(true);
+    temporizadorCurtir.current = setTimeout(() => setMostrarCurtir(false), 750);
+    if (!ocupado && !reacoesPost.some(item => item.autor === eu.usuario_id && item.valor === 3)) void escolher("reacao", 3);
   }
 
   async function comentar(evento: FormEvent<HTMLFormElement>) {
@@ -275,8 +295,17 @@ function Cartao({ post, pessoas, eu, mini, remover, comentariosIniciais, aoAbrir
   }
   if (mini) return <a href={"/feed/" + post.id} aria-label={post.texto || "Abrir foto"}>{imagem ? <img src={imagem} alt="" loading="lazy" /> : post.texto}</a>;
   const totalVotos = Object.values(resultado).reduce((total, quantidade) => total + quantidade, 0);
-  const encerrou = Date.now() >= Date.parse(post.criado_em) + 86400000;
-  return <article id={"post-" + post.id} className="feed-cartao" onClickCapture={evento => {
+  const restanteMs = Date.parse(post.criado_em) + 86400000 - Date.now();
+  const encerrou = restanteMs <= 0;
+  const textoPrazo = encerrou
+    ? "Encerrada"
+    : restanteMs >= 3600000
+      ? `${Math.ceil(restanteMs / 3600000)}h restantes`
+      : `${Math.max(1, Math.ceil(restanteMs / 60000))} min restantes`;
+  const participaDaComparacao = comparacao.length > 0
+    && Boolean(post.opcoes?.includes(eu.nome))
+    && pessoas.filter(p => p.nome === eu.nome).length === 1;
+  return <article id={"post-" + post.id} className="feed-cartao" onClick={aoTocarDuasVezes} onClickCapture={evento => {
     if (evento.target instanceof Element && evento.target.closest("a[href^='/feed/'],a[href^='/perfil/']"))
       aoAbrir?.(evento.currentTarget.getBoundingClientRect().top, aberto);
   }}>
@@ -289,9 +318,20 @@ function Cartao({ post, pessoas, eu, mini, remover, comentariosIniciais, aoAbrir
       ocultar={eu.vaga === 1 ? () => void ocultarPost() : undefined}
       apagar={podeApagar ? () => void apagarPublicacao() : undefined}
     />
-    {detalhes && <p><strong>{post.texto}</strong><br />{detalhes.instrucao}</p>}
-    {(post.foto || post.missao) && !(post.texto === "Álbum de família, versão praia" && extras.length) && <div className="feed-foto" data-missao={Boolean(post.missao)}>{imagem && <a href={"/feed/" + post.id} aria-label="Abrir publicação"><img src={imagem} alt={post.texto || "Foto da viagem"} loading="lazy" /></a>}</div>}
-    {!detalhes && post.opcoes && post.texto && <p className="feed-legenda-enquete"><ChartNoAxesColumn size={18} aria-hidden="true" /> {post.texto}</p>}
+    {detalhes && (
+      <p className="feed-desafio-texto">
+        {!detalhes.revelado && <span className="feed-desafio-selo">Desafio de palpite · responda para revelar</span>}
+        <strong>{post.texto}</strong><br />{detalhes.instrucao}
+      </p>
+    )}
+    {(post.foto || post.missao) && !(post.texto === "Álbum de família, versão praia" && extras.length) && <div className="feed-foto" data-missao={Boolean(post.missao)}>{imagem && <><img src={imagem} alt={post.texto || "Foto da viagem"} loading="lazy" />{mostrarCurtir && <span className="feed-curtir-coracao" aria-hidden="true">❤️</span>}</>}</div>}
+    {!detalhes && post.opcoes && post.texto && (
+      <p className="feed-legenda-enquete">
+        <ChartNoAxesColumn size={18} aria-hidden="true" />
+        <span>{comparacao.length > 0 ? "Duelo de poses · " : ""}{post.texto}</span>
+        <small className="feed-prazo-enquete" data-encerrada={encerrou}>{textoPrazo}</small>
+      </p>
+    )}
     {extras.length > 0 && <div className="feed-comparacao">
       {post.texto === "Álbum de família, versão praia" && imagem && <a href={imagem} target="_blank" rel="noreferrer"><img src={imagem} alt="Recriação na praia" /></a>}
       {extras.map((src, i) => <a href={src} key={src} target="_blank" rel="noreferrer"><img src={src} alt={formatos[post.texto]?.fotos?.[i] ?? "Foto complementar"} loading="lazy" /></a>)}
@@ -316,9 +356,12 @@ function Cartao({ post, pessoas, eu, mini, remover, comentariosIniciais, aoAbrir
     {comparacao.length > 0 && <div className="feed-comparacao">{comparacao.map((src, i) =>
       <a key={src} href={src} target="_blank" rel="noreferrer"><img src={src} alt={post.opcoes?.[i] ?? "Versão da pose"} /></a>
     )}</div>}
-    {post.opcoes && <div className="feed-opcoes">{post.opcoes.map((opcao, i) => <button type="button" key={opcao} disabled={encerrou || ocupado} aria-pressed={voto === i + 1} style={{"--porcentagem": (totalVotos ? Math.round((resultado[i + 1] ?? 0) * 100 / totalVotos) : 0) + "%"} as CSSProperties} onClick={() => void escolher("voto", i + 1)}>
-      {opcao}{(voto || encerrou) && <span className="feed-opcao-resultado"> · {resultado[i + 1] ?? 0}</span>}
-    </button>)}</div>}
+    {post.opcoes && <div className="feed-opcoes">
+      {participaDaComparacao && <p className="feed-aviso">Você participa desta comparação — só os outros viajantes votam.</p>}
+      {post.opcoes.map((opcao, i) => <button type="button" key={opcao} disabled={encerrou || ocupado || participaDaComparacao} aria-pressed={voto === i + 1} style={{"--porcentagem": (totalVotos ? Math.round((resultado[i + 1] ?? 0) * 100 / totalVotos) : 0) + "%"} as CSSProperties} onClick={() => void escolher("voto", i + 1)}>
+        {opcao}{(voto || encerrou) && <span className="feed-opcao-resultado"> · {resultado[i + 1] ?? 0}</span>}
+      </button>)}
+    </div>}
     <RodapePublicacao
       reacao={reacoesPost.find(item => item.autor === eu.usuario_id)?.valor}
       reacoes={reacoesPost}
@@ -342,12 +385,19 @@ function Cartao({ post, pessoas, eu, mini, remover, comentariosIniciais, aoAbrir
           if (error) setEstado("Não foi possível apagar o comentário."); else await lerComentarios();
         }}><Trash2 size={16} aria-hidden="true" /></button>}
       </div>
-        {eu.vaga === 1 && c.palpite && <form onSubmit={async evento => {
+        {c.palpite && bonusComentarios[c.id] !== undefined && (
+          <p className="feed-bonus-selo">✨ Reconhecido · +{bonusComentarios[c.id]} pts</p>
+        )}
+        {eu.vaga === 1 && c.palpite && bonusComentarios[c.id] === undefined && <form className="feed-bonus-form" onSubmit={async evento => {
           evento.preventDefault();
           const pontos = Number(new FormData(evento.currentTarget).get("bonus"));
           const { error } = await db.rpc("feed_premiar_palpite", { p_comentario: c.id, p_pontos: pontos });
-          setEstado(error?.message ?? "Pontos extras registrados no ranking.");
-        }}><input name="bonus" type="number" min="1" max="100" required aria-label="Pontos extras" /><button>Premiar palpite</button></form>}
+          if (error) setEstado(error.message);
+          else {
+            setBonusComentarios(atual => ({ ...atual, [c.id]: pontos }));
+            setEstado("Pontos extras registrados no ranking.");
+          }
+        }}><input name="bonus" type="number" min="1" max="100" required aria-label="Pontos extras" placeholder="Pts" /><button>Premiar palpite</button></form>}
       </div>)}
       <form className="feed-interacao-form" onSubmit={comentar}>
         <input aria-label="Comentário" name="comentario" placeholder="Escreva um comentário…" maxLength={500} required />
