@@ -10,6 +10,8 @@ export function CriarPublicacao({ fechar, publicar }: {
   const [tipo, setTipo] = useState<TipoPublicacao>("foto");
   const [opcoes, setOpcoes] = useState(2);
   const [ocupado, setOcupado] = useState(false);
+  const [fotoAjustada, setFotoAjustada] = useState<File | null>(null);
+  const [ajustandoFoto, setAjustandoFoto] = useState(false);
   const [erro, setErro] = useState("");
   const painel = useRef<HTMLDialogElement>(null);
   const titulo = useId();
@@ -29,6 +31,7 @@ export function CriarPublicacao({ fechar, publicar }: {
     <form className="feed-form feed-criar" onSubmit={async evento => {
       evento.preventDefault();
       const dados = new FormData(evento.currentTarget);
+      if (tipo === "foto" && fotoAjustada) dados.set("foto", fotoAjustada);
       setOcupado(true);
       setErro("");
       try { await publicar(tipo, dados); }
@@ -40,7 +43,7 @@ export function CriarPublicacao({ fechar, publicar }: {
         <button type="button" aria-pressed={tipo === "enquete"} disabled={ocupado} onClick={() => { setTipo("enquete"); setErro(""); }}><ChartNoAxesColumn size={18} /> Enquete</button>
       </div>
       <fieldset hidden={tipo !== "foto"} disabled={tipo !== "foto" || ocupado}>
-        <SeletorFoto limite={15} ocupado={ocupado} />
+        <SeletorFoto limite={15} ocupado={ocupado} enquadrar aoAlterar={(arquivo, ajustando) => { setFotoAjustada(arquivo); setAjustandoFoto(ajustando); }} />
         <label>Legenda<textarea name="texto" maxLength={500} placeholder="Conte um pouco desse momento…" rows={3} /></label>
       </fieldset>
       <fieldset hidden={tipo !== "enquete"} disabled={tipo !== "enquete" || ocupado}>
@@ -53,8 +56,8 @@ export function CriarPublicacao({ fechar, publicar }: {
       </fieldset>
       {erro && <p className="feed-aviso feed-aviso--erro" role="alert">{erro}</p>}
       <footer className="feed-folha-rodape">
-        <button className="feed-primario" disabled={ocupado}>{ocupado ? <LoaderCircle className="feed-girando" size={18} /> : <Send size={17} />}
-          {ocupado ? "Publicando…" : tipo === "foto" ? "Publicar foto" : "Publicar enquete"}
+        <button className="feed-primario" disabled={ocupado || (tipo === "foto" && ajustandoFoto)}>{ocupado ? <LoaderCircle className="feed-girando" size={18} /> : <Send size={17} />}
+          {ocupado ? "Publicando…" : tipo === "foto" && ajustandoFoto ? "Conclua o ajuste da foto" : tipo === "foto" ? "Publicar foto" : "Publicar enquete"}
         </button>
       </footer>
     </form>

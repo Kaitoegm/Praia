@@ -161,6 +161,7 @@ function Cartao({ post, pessoas, eu, mini, remover, comentariosIniciais, aoAbrir
   const [estado, setEstado] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [mostrarCurtir, setMostrarCurtir] = useState(false);
+  const [proporcaoFoto, setProporcaoFoto] = useState<number>();
   const ultimoToqueDuplo = useRef(0);
   const temporizadorCurtir = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => { if (temporizadorCurtir.current) clearTimeout(temporizadorCurtir.current); }, []);
@@ -323,7 +324,7 @@ function Cartao({ post, pessoas, eu, mini, remover, comentariosIniciais, aoAbrir
         <strong>{post.texto}</strong><br />{detalhes.instrucao}
       </p>
     )}
-    {(post.foto || post.missao) && !(post.texto === "Álbum de família, versão praia" && extras.length) && <div className="feed-foto" data-missao={Boolean(post.missao)}>{imagem && <><img src={imagem} alt={post.texto || "Foto da viagem"} loading="lazy" />{mostrarCurtir && <span className="feed-curtir-coracao" aria-hidden="true">❤️</span>}</>}</div>}
+    {(post.foto || post.missao) && !(post.texto === "Álbum de família, versão praia" && extras.length) && <div className="feed-foto" data-missao={Boolean(post.missao)} style={proporcaoFoto ? { aspectRatio: String(proporcaoFoto) } : undefined}>{imagem && <><img src={imagem} alt={post.texto || "Foto da viagem"} loading="lazy" onLoad={evento => setProporcaoFoto(Math.min(1.91, Math.max(0.8, evento.currentTarget.naturalWidth / evento.currentTarget.naturalHeight)))} />{mostrarCurtir && <span className="feed-curtir-coracao" aria-hidden="true">❤️</span>}</>}</div>}
     {!detalhes && post.opcoes && post.texto && (
       <p className="feed-legenda-enquete">
         <ChartNoAxesColumn size={18} aria-hidden="true" />
