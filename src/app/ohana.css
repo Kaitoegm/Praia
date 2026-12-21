@@ -360,6 +360,32 @@ body:has(.ohana-app) {
   display: grid;
   min-width: 0;
   gap: 2px;
+  flex: 1;
+}
+
+.ohana-cabecalho__acoes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+  flex: none;
+}
+
+.ohana-cabecalho .ohana-cabecalho__acao {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--marinho);
+  background: transparent;
+  cursor: pointer;
+}
+
+.ohana-cabecalho .ohana-cabecalho__acao:hover {
+  background: #103e500f;
 }
 
 .ohana-cabecalho .ohana-cabecalho__nome {
@@ -383,12 +409,12 @@ body:has(.ohana-app) {
 .ohana-cabecalho .sino {
   display: grid;
   place-items: center;
-  width: 52px;
-  min-height: 52px;
+  width: 44px;
+  min-height: 44px;
   border-radius: 50%;
   padding: 0;
-  background: #fffaf066;
-  box-shadow: inset 0 0 0 1px #315d5422;
+  background: transparent;
+  box-shadow: none;
 }
 
 .ohana-cabecalho .sino i {
@@ -425,63 +451,77 @@ body:has(.ohana-app) {
   background: var(--ohana-superficie);
 }
 
+.ohana-app > main:has(> .ohana-feed) {
+  padding-inline: 0;
+  padding-top: 0;
+}
+.ohana-app > main:has(> .ohana-feed) > a[href="/configurar"] {
+  margin: 0.5rem 1rem 1rem;
+}
+
 .shell > .ohana-abas {
   left: 50%;
   transform: translateX(-50%);
-  bottom: env(safe-area-inset-bottom);
+  bottom: 0;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: stretch;
-  gap: 3px;
-  width: min(calc(100% - 20px), 560px);
-  padding: 4px;
-  border: 1px solid var(--ohana-contorno);
-  border-radius: 22px;
-  background: var(--ohana-superficie);
-  box-shadow: 0 5px 17px #173e4620;
+  gap: 0;
+  width: min(100%, 580px);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+  border: 0;
+  border-top: 1px solid #dbcbb3cc;
+  border-radius: 0;
+  background: var(--papel);
+  box-shadow: 0 -2px 14px #173e460c;
 }
 
 .ohana-abas a {
   width: auto;
   min-width: 0;
-  gap: 1px;
-  border-radius: 17px;
-  color: #325052;
+  gap: 2px;
+  border-radius: 0;
+  color: #2f4b4f;
   background: transparent;
-  font-size: .78rem;
+  font-size: .74rem;
+  font-weight: 500;
 }
 
-.ohana-abas a[data-aba="agenda"] { --aba-tinta: #236453; --aba-fundo: #dbeee1; }
-.ohana-abas a[data-aba="ranking"] { --aba-tinta: #795013; --aba-fundo: #f8eacd; }
-.ohana-abas a[data-aba="album"] { --aba-tinta: #894c3c; --aba-fundo: #f7e1d7; }
-.ohana-abas a[data-aba="perfil"] { --aba-tinta: #315e76; --aba-fundo: #dceaf0; }
+.ohana-abas a[data-aba="feed"],
+.ohana-abas a[data-aba="agenda"],
+.ohana-abas a[data-aba="ranking"],
+.ohana-abas a[data-aba="album"],
+.ohana-abas a[data-aba="perfil"] {
+  --aba-tinta: #0d857d;
+  --aba-fundo: transparent;
+}
 
 .ohana-abas__icone {
   display: grid;
   place-items: center;
-  min-width: 34px;
+  min-width: 28px;
   min-height: 26px;
-  border-radius: 50%;
-  color: var(--aba-tinta);
+  border-radius: 0;
+  color: inherit;
 }
 
 .shell > .ohana-abas a[aria-current="page"] {
   color: var(--aba-tinta);
-  background: var(--aba-fundo);
+  background: transparent;
   font-weight: 700;
 }
 
 .ohana-abas a[aria-current="page"] .ohana-abas__icone {
-  background: #ffffff82;
+  background: transparent;
 }
 
 @media (max-width: 580px) {
-  .shell > .ohana-cabecalho { min-height: calc(48px + env(safe-area-inset-top)); }
+  .shell > .ohana-cabecalho { min-height: calc(54px + env(safe-area-inset-top)); }
   .shell > .ohana-abas {
     transform: none;
     justify-self: center;
-    margin-block-end: env(safe-area-inset-bottom);
-    padding-block: 0;
+    margin-block-end: 0;
+    padding-block: 5px calc(5px + env(safe-area-inset-bottom));
   }
 }
 

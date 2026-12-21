@@ -1,6 +1,6 @@
 import { Settings } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { CalendarDays, Camera, House, Gamepad2, Trophy, UserRound } from "lucide-react";
+import { CalendarDays, Camera, House, Gamepad2, SquarePlus, Trophy, UserRound } from "lucide-react";
 import { Marca } from "../../app/Marca";
 import { Perfil } from "./Perfil";
 import { db, type Pessoa, type Viagem } from "./client";
@@ -78,6 +78,7 @@ function Area({ id }: { id: string }) {
   const [url, setUrl] = useState(() => location.pathname + location.search);
   const [visita, setVisita] = useState(0);
   const [aberturaInicial, setAberturaInicial] = useState(true);
+  const [comporFeedSinal, setComporFeedSinal] = useState(0);
   const ultimaConsulta = useRef(0);
   const consultaAtual = useRef(0);
   const principal = useRef<HTMLElement>(null);
@@ -121,6 +122,7 @@ function Area({ id }: { id: string }) {
   const eu = pessoas.find((p) => p.usuario_id === id);
   const path = url.split("?")[0];
   const telaJogos = path === "/jogos" || path === "/ranking";
+  const naHomeFeed = Boolean(eu) && (path === "/" || path === "/feed");
   function abrirJogos(destino: "/jogos" | "/ranking") {
     if (destino === url) return;
     history.pushState(null, "", destino);
@@ -139,16 +141,31 @@ function Area({ id }: { id: string }) {
         <Marca />
         <div className="ohana-cabecalho__identidade">
           <span className="ohana-cabecalho__nome" aria-hidden="true">Ohana</span>
-          <span className={frase?.texto ? "ohana-cabecalho__frase frase-publicada" : "ohana-cabecalho__frase"}>
-            {frase?.texto ?? "Férias em família a beira-mar"}
-            {frase?.autor && <small>— {frase.autor}</small>}
-          </span>
+          {!naHomeFeed && (
+            <span className={frase?.texto ? "ohana-cabecalho__frase frase-publicada" : "ohana-cabecalho__frase"}>
+              {frase?.texto ?? "Férias em família a beira-mar"}
+              {frase?.autor && <small>— {frase.autor}</small>}
+            </span>
+          )}
         </div>
-        <Avisos id={id} pessoas={pessoas} guia={guia} atalho={atalhoAvisos} abrirDestino={destino => {
-          if (destino === url) setVisita(n => n + 1);
-          if (location.pathname + location.search !== destino) history.pushState(null, "", destino);
-          mostrar(destino);
-        }} />
+        <div className="ohana-cabecalho__acoes">
+          {naHomeFeed && (
+            <button
+              type="button"
+              className="ohana-cabecalho__acao"
+              aria-label="Publicar"
+              title="Publicar"
+              onClick={() => setComporFeedSinal(n => n + 1)}
+            >
+              <SquarePlus size={25} strokeWidth={1.7} aria-hidden="true" />
+            </button>
+          )}
+          <Avisos id={id} pessoas={pessoas} guia={guia} atalho={atalhoAvisos} abrirDestino={destino => {
+            if (destino === url) setVisita(n => n + 1);
+            if (location.pathname + location.search !== destino) history.pushState(null, "", destino);
+            mostrar(destino);
+          }} />
+        </div>
       </header>
       <main key={visita} ref={principal} tabIndex={-1}>
         {erro ? (
@@ -173,7 +190,8 @@ function Area({ id }: { id: string }) {
               <Suspense fallback={<p role="status">Carregando publicações…</p>}>
                 <Feed key={path} pessoas={pessoas} eu={eu}
                   vaga={path.startsWith("/perfil/") ? Number(path.split("/")[2]) : undefined}
-                  postId={path.startsWith("/feed/") ? path.split("/")[2] : undefined} />
+                  postId={path.startsWith("/feed/") ? path.split("/")[2] : undefined}
+                  abrirCompor={comporFeedSinal} />
               </Suspense>
             ) : path === "/agenda" ? (
               <Suspense fallback={aberturaInicial ? <CarregamentoOhana /> : <p role="status">Carregando agenda…</p>}>
@@ -228,7 +246,7 @@ function Area({ id }: { id: string }) {
             key={href}
             aria-current={path === href || path.startsWith(href + "/") || (href === "/feed" && path === "/") || (href === "/jogos" && telaJogos) ? "page" : undefined}
           >
-            <span className="ohana-abas__icone"><Icon size={20} aria-hidden="true" /></span>
+            <span className="ohana-abas__icone"><Icon size={22} strokeWidth={1.8} aria-hidden="true" /></span>
             {label}
           </a>
         ))}

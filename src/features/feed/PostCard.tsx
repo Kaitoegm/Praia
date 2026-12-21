@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Heart, MessageCircle, Share2, SmilePlus, Trash2 } from "lucide-react";
+import { EyeOff, Heart, MessageCircle, MoreHorizontal, Send, Share2, SmilePlus, Trash2 } from "lucide-react";
 import type { Pessoa } from "../acesso/client";
 
 export const REACOES = [
@@ -25,37 +25,52 @@ export function Avatar({ pessoa }: { pessoa?: Pessoa }) {
     <span className="feed-avatar">{pessoa?.nome[0] ?? "?"}</span>;
 }
 
-export function CabecalhoPublicacao({ id, pessoa, vaga, criadoEm, apagar, ocupado }: {
-  id: string; pessoa?: Pessoa; vaga: number; criadoEm: string; apagar?: () => void; ocupado?: boolean;
+export function CabecalhoPublicacao({ id, pessoa, vaga, compartilhar, ocultar, apagar, ocupado }: {
+  id: string;
+  pessoa?: Pessoa;
+  vaga: number;
+  compartilhar?: () => void;
+  ocultar?: () => void;
+  apagar?: () => void;
+  ocupado?: boolean;
 }) {
   const perfil = "/perfil/" + vaga;
   return <header className="feed-post-cabecalho">
     <a href={perfil} className="feed-post-foto-perfil" aria-label={"Perfil de " + pessoa?.nome}><Avatar pessoa={pessoa} /></a>
     <div className="feed-post-identidade">
       <a href={perfil}>{pessoa?.nome ?? "Viajante"}</a>
-      <a href={"/feed/" + id}>
-        <time dateTime={criadoEm}>{new Date(criadoEm).toLocaleDateString("pt-BR", { day: "numeric", month: "short" })}</time>
-      </a>
     </div>
-    {apagar && (
-      <button
-        type="button"
-        className="feed-botao-icone feed-post-apagar"
-        aria-label="Apagar publicação"
-        title="Apagar publicação"
-        disabled={ocupado}
-        onClick={apagar}
-      >
-        <Trash2 size={17} aria-hidden="true" />
-      </button>
-    )}
+    <details className="feed-post-menu">
+      <summary aria-label="Mais opções" title="Mais opções">
+        <MoreHorizontal size={22} strokeWidth={1.8} aria-hidden="true" />
+      </summary>
+      <div className="feed-post-menu-lista">
+        <a href={"/feed/" + id}>Ver publicação</a>
+        {compartilhar && (
+          <button type="button" onClick={e => { e.currentTarget.closest("details")?.removeAttribute("open"); compartilhar(); }}>
+            <Share2 size={16} aria-hidden="true" /> Compartilhar
+          </button>
+        )}
+        {ocultar && (
+          <button type="button" disabled={ocupado} onClick={e => { e.currentTarget.closest("details")?.removeAttribute("open"); ocultar(); }}>
+            <EyeOff size={16} aria-hidden="true" /> Ocultar publicação
+          </button>
+        )}
+        {apagar && (
+          <button type="button" className="feed-post-menu-perigo" disabled={ocupado} onClick={e => { e.currentTarget.closest("details")?.removeAttribute("open"); apagar(); }}>
+            <Trash2 size={16} aria-hidden="true" /> Apagar publicação
+          </button>
+        )}
+      </div>
+    </details>
   </header>;
 }
 
-export function RodapePublicacao({ reacao, reacoes, pessoas, comentarios, aberto, ocupado, reagir, abrirComentarios, compartilhar, children }: {
+export function RodapePublicacao({ reacao, reacoes, pessoas, criadoEm, comentarios, aberto, ocupado, reagir, abrirComentarios, compartilhar, children }: {
   reacao?: number;
   reacoes: { autor: string; valor: number }[];
   pessoas: Pessoa[];
+  criadoEm: string;
   comentarios: number;
   aberto: boolean;
   ocupado: boolean;
@@ -80,13 +95,16 @@ export function RodapePublicacao({ reacao, reacoes, pessoas, comentarios, aberto
   return <footer className="feed-post-rodape">
     <div className="feed-post-atalhos">
       <button type="button" aria-label="Foto linda" aria-pressed={reacao === 3} disabled={ocupado} onClick={() => reagir(3)} title="Foto linda">
-        <Heart size={23} fill={reacao === 3 ? "currentColor" : "none"} aria-hidden="true" />
+        <Heart size={25} strokeWidth={1.75} fill={reacao === 3 ? "currentColor" : "none"} aria-hidden="true" />
       </button>
       <button type="button" aria-label="Comentários" aria-expanded={aberto} onClick={abrirComentarios} title="Comentários">
-        <MessageCircle size={23} aria-hidden="true" />
+        <MessageCircle size={25} strokeWidth={1.75} aria-hidden="true" />
+      </button>
+      <button type="button" aria-label="Compartilhar publicação" onClick={compartilhar} title="Compartilhar">
+        <Send size={23} strokeWidth={1.75} aria-hidden="true" />
       </button>
       <details className="feed-reacoes-menu">
-        <summary aria-label="Mais reações" title="Mais reações"><SmilePlus size={23} aria-hidden="true" /></summary>
+        <summary aria-label="Mais reações" title="Mais reações"><SmilePlus size={23} strokeWidth={1.75} aria-hidden="true" /></summary>
         <div className="feed-reacoes-grade">
           {REACOES.map(item => (
             <button
@@ -103,9 +121,6 @@ export function RodapePublicacao({ reacao, reacoes, pessoas, comentarios, aberto
           ))}
         </div>
       </details>
-      <button type="button" aria-label="Compartilhar publicação" className="feed-post-compartilhar" onClick={compartilhar} title="Compartilhar">
-        <Share2 size={21} aria-hidden="true" />
-      </button>
     </div>
     {grupos.length > 0 && (
       <div className="feed-reacoes-resumo" aria-label="Reações da família">
@@ -143,6 +158,9 @@ export function RodapePublicacao({ reacao, reacoes, pessoas, comentarios, aberto
       </ul>
     )}
     {children}
+    <time className="feed-post-data" dateTime={criadoEm}>
+      {new Date(criadoEm).toLocaleDateString("pt-BR", { day: "numeric", month: "short" })}
+    </time>
     {comentarios > 0 && !aberto && <button className="feed-post-ver-comentarios" type="button" onClick={abrirComentarios}>
       {comentarios === 1 ? "Ver 1 comentário" : "Ver os " + comentarios + " comentários"}
     </button>}

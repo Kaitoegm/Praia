@@ -259,3 +259,239 @@
 .stories-anel:not([data-visto=true]):not(.stories-adicionar) {
   box-shadow:0 0 0 1px #9a5946;
 }
+
+/* Seamless social-feed layout inspired by clean editorial reference */
+.ohana-feed {
+  display: grid;
+  gap: 0;
+  max-width: 100%;
+  margin: 0;
+  padding-bottom: 1.5rem;
+}
+.ohana-feed > .feed-aviso,
+.ohana-feed > .feed-vazio,
+.ohana-feed > button {
+  margin-inline: 1rem;
+  margin-block: .6rem;
+}
+.ohana-feed .feed-missao-linha {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  padding: .78rem 1rem;
+  border-bottom: 1px solid #103e501c;
+  color: #103e50;
+  background: transparent;
+  text-decoration: none;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.ohana-feed .feed-missao-linha > svg:first-child {
+  flex: none;
+  color: #103e50;
+}
+.ohana-feed .feed-missao-linha > span {
+  flex: 1;
+  min-width: 0;
+}
+.ohana-feed .feed-missao-linha > svg:last-child {
+  flex: none;
+  color: #2f4b4f;
+}
+.ohana-feed .feed-missao-linha:hover {
+  background: #103e5008;
+}
+.ohana-feed .feed-lista {
+  display: grid;
+  gap: 0;
+}
+.ohana-feed article.feed-cartao {
+  display: block;
+  min-width: 0;
+  overflow: visible;
+  margin: 0;
+  padding: 0 0 .85rem;
+  border: 0;
+  border-bottom: 1px solid #103e501c;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.feed-cartao .feed-post-cabecalho {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: .65rem;
+  padding: .68rem 1rem;
+}
+.feed-cartao .feed-post-cabecalho a:first-child {
+  margin-inline-end: 0;
+}
+.feed-post-foto-perfil .feed-avatar {
+  width: 2.35rem;
+  height: 2.35rem;
+  border: 0;
+  box-shadow: 0 0 0 1px #103e5018;
+}
+.feed-post-identidade {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  font-size: .96rem;
+  font-weight: 700;
+}
+.feed-post-identidade a {
+  color: #103e50;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.feed-post-menu {
+  position: relative;
+  flex: none;
+  margin-inline-start: auto;
+}
+.feed-post-menu summary {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #103e50;
+  cursor: pointer;
+  list-style: none;
+}
+.feed-post-menu summary::-webkit-details-marker { display: none; }
+.feed-post-menu[open] summary { background: #103e5010; }
+.feed-post-menu-lista {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 5;
+  min-width: 11.5rem;
+  display: grid;
+  padding: .3rem;
+  border: 1px solid #dbcbb3;
+  border-radius: .85rem;
+  background: var(--papel, #fffaf0);
+  box-shadow: 0 10px 28px #103e5026;
+}
+.ohana-feed .feed-post-menu-lista a,
+.ohana-feed .feed-post-menu-lista button {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  width: 100%;
+  min-height: 42px;
+  padding: .45rem .68rem;
+  border: 0;
+  border-radius: .55rem;
+  background: transparent;
+  color: #103e50;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ohana-feed .feed-post-menu-lista a:hover,
+.ohana-feed .feed-post-menu-lista button:hover {
+  background: #103e500d;
+}
+.ohana-feed .feed-post-menu-lista .feed-post-menu-perigo {
+  color: #8b261d;
+}
+.ohana-feed .feed-post-menu-lista .feed-post-menu-perigo:hover {
+  background: #f8dcd8;
+}
+.feed-cartao .feed-foto {
+  margin: 0;
+  border-radius: 0;
+  aspect-ratio: 4 / 5;
+  background: #e9e1d1;
+}
+.feed-cartao .feed-foto[data-missao=false] img {
+  object-fit: cover;
+}
+.feed-cartao .feed-post-rodape {
+  display: grid;
+  gap: .28rem;
+  padding: .3rem 1rem 0;
+}
+.feed-cartao .feed-post-atalhos {
+  display: flex;
+  align-items: center;
+  gap: .1rem;
+  margin-inline: -.45rem;
+}
+.ohana-feed .feed-post-atalhos button,
+.ohana-feed .feed-reacoes-menu summary {
+  min-height: 42px;
+  min-width: 42px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #103e50;
+  padding: .25rem;
+  border-radius: 50%;
+}
+.ohana-feed .feed-post-atalhos button[aria-pressed=true] {
+  color: #c24235;
+}
+.feed-post-rodape .feed-legenda {
+  margin: .08rem 0 0;
+  font-size: .95rem;
+  line-height: 1.4;
+  color: #103e50;
+}
+.feed-post-rodape .feed-legenda a {
+  font-weight: 700;
+  color: #103e50;
+  text-decoration: none;
+  margin-right: .22rem;
+}
+.feed-post-data {
+  font-size: .82rem;
+  color: #546e75;
+}
+.feed-cartao > p,
+.feed-cartao > button,
+.feed-cartao > .feed-opcoes,
+.feed-cartao > .feed-comparacao,
+.feed-cartao > .feed-interacao-form,
+.feed-cartao > .feed-comentarios {
+  margin-inline: 1rem;
+}
+.feed-cartao > .feed-comentarios {
+  padding-inline: 0;
+}
+.feed-topo {
+  padding: .65rem 1rem;
+  border-bottom: 1px solid #103e501c;
+}
+.feed-grade {
+  padding: .25rem;
+}
+.ohana-feed .stories-faixa {
+  padding-block: .65rem .78rem;
+}
+.feed-cartao .feed-post-data + .feed-post-ver-comentarios {
+  padding-top: 0;
+  min-height: 32px;
+  font-size: .86rem;
+}
+.ohana-app > main:has(> .ohana-feed) {
+  background: linear-gradient(
+    to bottom,
+    transparent 0px,
+    color-mix(in srgb, var(--papel) 72%, transparent) 120px,
+    var(--papel) 240px
+  );
+}
+.ohana-feed .feed-aviso {
+  margin-inline: 1rem;
+}

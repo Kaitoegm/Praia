@@ -4,7 +4,7 @@ import { Avatar, CabecalhoPublicacao, RodapePublicacao } from "./PostCard";
 import { Stories } from "./Stories";
 import { formatos } from "../jogos/formatos";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { Camera, ChartNoAxesColumn, Image, LoaderCircle, Plus, Send, Trash2 } from "lucide-react";
+import { Camera, ChartNoAxesColumn, ChevronRight, Image, LoaderCircle, Send, Trash2 } from "lucide-react";
 import { db, type Pessoa } from "../acesso/client";
 import { apiFotos } from "../album/fotos";
 import "./feed.css";
@@ -15,7 +15,7 @@ const tamanho = 12;
 type RetornoFeed = { id: string; topo: number; comentarios: boolean; quantidade: number };
 const retornos = new Map<string, RetornoFeed>();
 
-export function Feed({ pessoas, eu, vaga, postId }: { pessoas: Pessoa[]; eu: Pessoa; vaga?: number; postId?: string }) {
+export function Feed({ pessoas, eu, vaga, postId, abrirCompor = 0 }: { pessoas: Pessoa[]; eu: Pessoa; vaga?: number; postId?: string; abrirCompor?: number }) {
   const consultaAtual = useRef(0);
   const [posts, setPosts] = useState<Post[]>([]);
   const [estado, setEstado] = useState("");
@@ -23,6 +23,14 @@ export function Feed({ pessoas, eu, vaga, postId }: { pessoas: Pessoa[]; eu: Pes
   const [carregando, setCarregando] = useState(true);
   const [mais, setMais] = useState(false);
   const [compor, setCompor] = useState(false);
+  const ultimoSinalCompor = useRef(abrirCompor);
+  useEffect(() => {
+    if (abrirCompor > ultimoSinalCompor.current) {
+      ultimoSinalCompor.current = abrirCompor;
+      setMensagem("");
+      setCompor(true);
+    }
+  }, [abrirCompor]);
   const [retornoInicial] = useState<RetornoFeed | undefined>(() => {
     const local = retornos.get(eu.usuario_id ?? "");
     if (local) return local;
@@ -110,10 +118,11 @@ export function Feed({ pessoas, eu, vaga, postId }: { pessoas: Pessoa[]; eu: Pes
     </header> : <>
       <h1 className="feed-titulo-visualmente-oculto">Feed da família</h1>
       <Stories pessoas={pessoas} eu={eu} />
-      <div className="feed-barra-inicio">
-        <a className="feed-missao" href="/jogos"><Camera size={18} /> Missão de hoje <span aria-hidden="true">→</span></a>
-        <button type="button" aria-haspopup="dialog" onClick={() => { setMensagem(""); setCompor(true); }}><Plus size={18} /> Publicar</button>
-      </div>
+      <a className="feed-missao-linha" href="/jogos">
+        <Camera size={22} strokeWidth={1.7} aria-hidden="true" />
+        <span>Missões de hoje</span>
+        <ChevronRight size={20} strokeWidth={1.7} aria-hidden="true" />
+      </a>
     </>}
     {compor && <CriarPublicacao fechar={() => setCompor(false)} publicar={publicar} />}
     {mensagem && <p className="feed-aviso" role="status">{mensagem}</p>}
@@ -250,6 +259,20 @@ function Cartao({ post, pessoas, eu, mini, remover, comentariosIniciais, aoAbrir
   }
 
   const podeApagar = post.autor === eu.usuario_id || eu.vaga === 1;
+  async function compartilharPost() {
+    const url = new URL("/feed/" + post.id, location.origin).href;
+    try {
+      if (navigator.share) await navigator.share({ title: "Publicação no OHANA", url });
+      else { await navigator.clipboard.writeText(url); setEstado("Link copiado."); }
+    } catch (erro) {
+      if (!(erro instanceof DOMException && erro.name === "AbortError")) setEstado("Não foi possível compartilhar.");
+    }
+  }
+  async function ocultarPost() {
+    const { error } = await db.from("feed_posts").update({ oculto: true }).eq("id", post.id);
+    if (error) setEstado("Não foi possível ocultar.");
+    else remover();
+  }
   if (mini) return <a href={"/feed/" + post.id} aria-label={post.texto || "Abrir foto"}>{imagem ? <img src={imagem} alt="" loading="lazy" /> : post.texto}</a>;
   const totalVotos = Object.values(resultado).reduce((total, quantidade) => total + quantidade, 0);
   const encerrou = Date.now() >= Date.parse(post.criado_em) + 86400000;
@@ -261,8 +284,9 @@ function Cartao({ post, pessoas, eu, mini, remover, comentariosIniciais, aoAbrir
       id={post.id}
       pessoa={pessoa}
       vaga={post.vaga}
-      criadoEm={post.criado_em}
       ocupado={ocupado}
+      compartilhar={() => void compartilharPost()}
+      ocultar={eu.vaga === 1 ? () => void ocultarPost() : undefined}
       apagar={podeApagar ? () => void apagarPublicacao() : undefined}
     />
     {detalhes && <p><strong>{post.texto}</strong><br />{detalhes.instrucao}</p>}
@@ -299,18 +323,11 @@ function Cartao({ post, pessoas, eu, mini, remover, comentariosIniciais, aoAbrir
       reacao={reacoesPost.find(item => item.autor === eu.usuario_id)?.valor}
       reacoes={reacoesPost}
       pessoas={pessoas}
+      criadoEm={post.criado_em}
       comentarios={totalComentarios} aberto={aberto} ocupado={ocupado}
       reagir={valor => void escolher("reacao", valor)}
       abrirComentarios={() => { setAberto(!aberto); if (!aberto) void lerComentarios(); }}
-      compartilhar={async () => {
-        const url = new URL("/feed/" + post.id, location.origin).href;
-        try {
-          if (navigator.share) await navigator.share({ title: "Publicação no OHANA", url });
-          else { await navigator.clipboard.writeText(url); setEstado("Link copiado."); }
-        } catch (erro) {
-          if (!(erro instanceof DOMException && erro.name === "AbortError")) setEstado("Não foi possível compartilhar.");
-        }
-      }}>
+      compartilhar={() => void compartilharPost()}>
       {!detalhes && !post.opcoes && post.texto && <p className="feed-legenda"><a href={"/perfil/" + post.vaga}>{pessoa?.nome}</a> {post.texto}</p>}
     </RodapePublicacao>
     {aberto && <div className="feed-comentarios">
@@ -337,10 +354,6 @@ function Cartao({ post, pessoas, eu, mini, remover, comentariosIniciais, aoAbrir
         <button className="feed-primario" aria-label="Enviar comentário" disabled={ocupado}><Send size={17} aria-hidden="true" /></button>
       </form>
     </div>}
-    {eu.vaga === 1 && <button onClick={async () => {
-      const { error } = await db.from("feed_posts").update({ oculto: true }).eq("id", post.id);
-      if (error) setEstado("Não foi possível ocultar."); else remover();
-    }}>Ocultar publicação</button>}
     {estado && <p className="feed-aviso" role="status">{estado}</p>}
   </article>;
 }
