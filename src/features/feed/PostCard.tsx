@@ -25,8 +25,7 @@ export function Avatar({ pessoa }: { pessoa?: Pessoa }) {
     <span className="feed-avatar">{pessoa?.nome[0] ?? "?"}</span>;
 }
 
-export function CabecalhoPublicacao({ id, pessoa, vaga, compartilhar, ocultar, apagar, ocupado }: {
-  id: string;
+export function CabecalhoPublicacao({ pessoa, vaga, compartilhar, ocultar, apagar, ocupado }: {
   pessoa?: Pessoa;
   vaga: number;
   compartilhar?: () => void;
@@ -45,7 +44,6 @@ export function CabecalhoPublicacao({ id, pessoa, vaga, compartilhar, ocultar, a
         <MoreHorizontal size={22} strokeWidth={1.8} aria-hidden="true" />
       </summary>
       <div className="feed-post-menu-lista">
-        <a href={"/feed/" + id}>Ver publicação</a>
         {compartilhar && (
           <button type="button" onClick={e => { e.currentTarget.closest("details")?.removeAttribute("open"); compartilhar(); }}>
             <Share2 size={16} aria-hidden="true" /> Compartilhar

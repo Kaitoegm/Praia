@@ -310,7 +310,6 @@ function Cartao({ post, pessoas, eu, mini, remover, comentariosIniciais, aoAbrir
       aoAbrir?.(evento.currentTarget.getBoundingClientRect().top, aberto);
   }}>
     <CabecalhoPublicacao
-      id={post.id}
       pessoa={pessoa}
       vaga={post.vaga}
       ocupado={ocupado}

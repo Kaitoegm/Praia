@@ -495,6 +495,30 @@
 .ohana-feed .feed-aviso {
   margin-inline: 1rem;
 }
+.feed-cartao .feed-foto {
+  position: relative;
+  touch-action: manipulation;
+}
+.feed-curtir-coracao {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 5.5rem;
+  line-height: 1;
+  pointer-events: none;
+  animation: feed-curtir 750ms ease-out forwards;
+}
+@keyframes feed-curtir {
+  0% {opacity: 0; transform: scale(.4)}
+  25% {opacity: 1; transform: scale(1.15)}
+  45% {transform: scale(1)}
+  75% {opacity: 1}
+  100% {opacity: 0; transform: scale(1.05)}
+}
+@media (prefers-reduced-motion: reduce) {
+  .feed-curtir-coracao {animation: none}
+}
 
 /* Selos de desafio, prazo de enquetes e reconhecimento de palpites */
 .feed-desafio-texto {
