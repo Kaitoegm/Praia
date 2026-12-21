@@ -63,8 +63,97 @@
 .feed-reacoes-menu {position:relative}
 .feed-reacoes-menu summary {cursor:pointer;list-style:none}
 .feed-reacoes-menu summary::-webkit-details-marker {display:none}
-.feed-reacoes-menu > div {position:absolute;z-index:1;bottom:100%;max-width:75vw;min-width:9rem;display:grid;border:1px solid #d4c4a8;background:#fffcf5;box-shadow:0 6px 18px #143b4a26;border-radius:.8rem}
+.feed-reacoes-menu > div.feed-reacoes-grade {
+  position:absolute;
+  z-index:2;
+  bottom:100%;
+  left:0;
+  display:grid;
+  grid-template-columns:repeat(4, 44px);
+  gap:2px;
+  padding:4px;
+  border:1px solid #d4c4a8;
+  background:#fffcf5;
+  box-shadow:0 6px 18px #143b4a26;
+  border-radius:.85rem;
+}
+.ohana-feed .feed-reacoes-grade button {
+  font-size:1.25rem;
+  min-width:44px;
+  min-height:44px;
+  padding:0;
+}
+.ohana-feed .feed-reacoes-grade button[aria-pressed=true] {
+  background:#e3f1eb;
+  color:#174352;
+  box-shadow:inset 0 0 0 2px #195568;
+}
 .feed-reacoes-menu[open] summary {background:#e3f0e9}
+.feed-reacoes-resumo {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.35rem;
+  margin-block:.1rem;
+}
+.ohana-feed .feed-reacao-pill {
+  display:inline-flex;
+  align-items:center;
+  gap:.28rem;
+  min-height:32px;
+  padding:.18rem .58rem;
+  border:1px solid #ddceae;
+  border-radius:999px;
+  background:#f8ebd466;
+  color:#153f50;
+  font-size:.86rem;
+  font-weight:700;
+  cursor:pointer;
+}
+.ohana-feed .feed-reacao-pill[aria-pressed=true] {
+  background:#e0f0e7;
+  border-color:#397f73;
+  color:#103e50;
+}
+.ohana-feed .feed-reacoes-total-btn {
+  min-height:32px;
+  padding:.18rem .35rem;
+  border:0;
+  background:transparent;
+  color:#466367;
+  font-size:.85rem;
+  font-weight:600;
+  cursor:pointer;
+}
+.feed-reacoes-quem {
+  list-style:none;
+  margin:0;
+  padding:.45rem .65rem;
+  display:grid;
+  gap:.2rem;
+  border:1px solid #e4d4b9;
+  border-radius:.7rem;
+  background:#fffaf0;
+  font-size:.85rem;
+  color:#174352;
+}
+.feed-reacoes-quem li {
+  display:flex;
+  align-items:center;
+  gap:.35rem;
+  margin:0;
+  padding:0;
+  border:0;
+  background:transparent;
+}
+.ohana-feed .feed-post-apagar {
+  margin-inline-start:auto;
+  background:transparent;
+  color:#8b261d;
+}
+.ohana-feed .feed-post-apagar:hover:not(:disabled) {
+  background:#f8dcd8;
+}
 .feed-titulo-visualmente-oculto {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .feed-barra-inicio {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.55rem;align-items:stretch}
 .feed-barra-inicio .feed-missao {margin:0}

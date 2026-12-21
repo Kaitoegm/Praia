@@ -233,6 +233,23 @@ function Cartao({ post, pessoas, eu, mini, remover, comentariosIniciais, aoAbrir
     setOcupado(false);
   }
 
+  async function apagarPublicacao() {
+    if (!window.confirm("Apagar esta publicação permanentemente?")) return;
+    setOcupado(true);
+    setEstado("");
+    const { error } = await db.from("feed_posts").delete().eq("id", post.id).select("id").single();
+    if (error) {
+      setEstado("Não foi possível apagar a publicação.");
+      setOcupado(false);
+      return;
+    }
+    if (post.foto) {
+      await db.storage.from("feed-privado").remove([post.foto]).catch(() => {});
+    }
+    remover();
+  }
+
+  const podeApagar = post.autor === eu.usuario_id || eu.vaga === 1;
   if (mini) return <a href={"/feed/" + post.id} aria-label={post.texto || "Abrir foto"}>{imagem ? <img src={imagem} alt="" loading="lazy" /> : post.texto}</a>;
   const totalVotos = Object.values(resultado).reduce((total, quantidade) => total + quantidade, 0);
   const encerrou = Date.now() >= Date.parse(post.criado_em) + 86400000;
@@ -240,7 +257,14 @@ function Cartao({ post, pessoas, eu, mini, remover, comentariosIniciais, aoAbrir
     if (evento.target instanceof Element && evento.target.closest("a[href^='/feed/'],a[href^='/perfil/']"))
       aoAbrir?.(evento.currentTarget.getBoundingClientRect().top, aberto);
   }}>
-    <CabecalhoPublicacao id={post.id} pessoa={pessoa} vaga={post.vaga} criadoEm={post.criado_em} />
+    <CabecalhoPublicacao
+      id={post.id}
+      pessoa={pessoa}
+      vaga={post.vaga}
+      criadoEm={post.criado_em}
+      ocupado={ocupado}
+      apagar={podeApagar ? () => void apagarPublicacao() : undefined}
+    />
     {detalhes && <p><strong>{post.texto}</strong><br />{detalhes.instrucao}</p>}
     {(post.foto || post.missao) && !(post.texto === "Álbum de família, versão praia" && extras.length) && <div className="feed-foto" data-missao={Boolean(post.missao)}>{imagem && <a href={"/feed/" + post.id} aria-label="Abrir publicação"><img src={imagem} alt={post.texto || "Foto da viagem"} loading="lazy" /></a>}</div>}
     {!detalhes && post.opcoes && post.texto && <p className="feed-legenda-enquete"><ChartNoAxesColumn size={18} aria-hidden="true" /> {post.texto}</p>}
@@ -273,7 +297,9 @@ function Cartao({ post, pessoas, eu, mini, remover, comentariosIniciais, aoAbrir
     </button>)}</div>}
     <RodapePublicacao
       reacao={reacoesPost.find(item => item.autor === eu.usuario_id)?.valor}
-      total={reacoesPost.length} comentarios={totalComentarios} aberto={aberto} ocupado={ocupado}
+      reacoes={reacoesPost}
+      pessoas={pessoas}
+      comentarios={totalComentarios} aberto={aberto} ocupado={ocupado}
       reagir={valor => void escolher("reacao", valor)}
       abrirComentarios={() => { setAberto(!aberto); if (!aberto) void lerComentarios(); }}
       compartilhar={async () => {

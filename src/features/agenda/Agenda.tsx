@@ -50,6 +50,7 @@ type Atividade = {
   local: string;
   observacao: string;
   cancelada: boolean;
+  icone: number;
 };
 const localDate = (instant: string, zone: string) =>
   Temporal.Instant.from(instant).toZonedDateTimeISO(zone).toPlainDateTime();
@@ -140,7 +141,7 @@ function AtividadeDetalhe({ atividade, fuso, icone, escolherIcone, fechar, edita
       {atividade.cancelada && <p>Atividade cancelada.</p>}
       {escolherIcone && (
         <div>
-          <label>Ícone neste aparelho
+          <label>Ícone da atividade
             <select value={icone} onChange={e => escolherIcone(Number(e.target.value))}>
               {icones.map(({ nome }, i) => <option key={nome} value={i}>{nome}</option>)}
             </select>
@@ -196,22 +197,23 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
   });
   const [editor, setEditor] = useState<Atividade | "nova" | null>(null);
   const [detalheId, setDetalheId] = useState<string>();
-  const [preferencias, setPreferencias] = useState<Record<string, number>>({});
-  const chaveIcone = (id: string) => "praia-icone-atividade-" + id;
-  function iconeDaAtividade(id: string) {
-    let valor = preferencias[id];
-    if (valor === undefined) {
-      try { valor = Number(localStorage.getItem(chaveIcone(id))); }
-      catch { valor = 0; }
-    }
-    return icones[valor] ? valor : 0;
-  }
+  const iconeDaAtividade = (atividade: Atividade) =>
+    icones[atividade.icone] ? atividade.icone : 0;
 
-  function salvarIcone(id: string, valor: number) {
+  async function salvarIcone(id: string, valor: number) {
     if (!icones[valor]) return;
-    setPreferencias(atuais => ({ ...atuais, [id]: valor }));
-    try { localStorage.setItem(chaveIcone(id), String(valor)); }
-    catch { /* A escolha continua disponível durante a sessão. */ }
+    const anterior = rows.find(a => a.id === id)?.icone ?? 0;
+    setRows(atuais => atuais.map(a => a.id === id ? { ...a, icone: valor } : a));
+    const { error } = await db
+      .from("atividades")
+      .update({ icone: valor })
+      .eq("id", id)
+      .select("id")
+      .single();
+    if (error) {
+      setRows(atuais => atuais.map(a => a.id === id ? { ...a, icone: anterior } : a));
+      setErro(true);
+    }
   }
   async function apagarAtividade(id: string): Promise<string | undefined> {
     if (!window.confirm("Apagar esta atividade permanentemente? Ela não aparecerá mais na agenda."))
@@ -223,13 +225,6 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
       .select("id")
       .single();
     if (r.error) return "Não foi possível apagar. Tente novamente.";
-    setPreferencias(atuais => {
-      const proximas = { ...atuais };
-      delete proximas[id];
-      return proximas;
-    });
-    try { localStorage.removeItem(chaveIcone(id)); }
-    catch { /* Ignora erro de armazenamento local. */ }
     setDetalheId(undefined);
     setEditor(null);
     await reload();
@@ -266,7 +261,7 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
   }, [reload]);
   const detalhe = rows.find(a => a.id === detalheId);
   const proxima = rows.find((a) => !a.cancelada && Date.parse(a.inicio) > now);
-  const ProximoIcone = proxima ? icones[iconeDaAtividade(proxima.id)].Icone : Clock3;
+  const ProximoIcone = proxima ? icones[iconeDaAtividade(proxima)].Icone : Clock3;
   const lista = rows.filter(
     (a) => localDate(a.inicio, viagem.fuso).toPlainDate().toString() === dia,
   );
@@ -361,7 +356,7 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
           ) : (
             <div className="agenda-cartoes">
               {lista.map(a => {
-                const Icone = icones[iconeDaAtividade(a.id)].Icone;
+                const Icone = icones[iconeDaAtividade(a)].Icone;
                 return <article key={a.id} className={a.id === proxima?.id ? "agenda-cartao-item proxima" : "agenda-cartao-item"} data-cancelada={a.cancelada}>
                   <button className="agenda-cartao" type="button" aria-haspopup="dialog" onClick={() => setDetalheId(a.id)}>
                     <span className="agenda-cartao__icone"><Icone size={20} aria-hidden="true" /></span>
@@ -376,7 +371,7 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
             </div>
           )}
           {detalhe && <AtividadeDetalhe key={detalhe.id} atividade={detalhe} fuso={viagem.fuso}
-            icone={iconeDaAtividade(detalhe.id)} escolherIcone={admin ? valor => salvarIcone(detalhe.id, valor) : undefined}
+            icone={iconeDaAtividade(detalhe)} escolherIcone={admin ? valor => void salvarIcone(detalhe.id, valor) : undefined}
             fechar={() => setDetalheId(undefined)} editar={admin && !detalhe.cancelada ? () => {
               setDetalheId(undefined);
               setEditor(detalhe);
@@ -487,11 +482,7 @@ function Formulario({
       .select("id")
       .single();
     if (r.error) setAviso("Não foi possível apagar. Tente novamente.");
-    else {
-      try { localStorage.removeItem("praia-icone-atividade-" + id); }
-      catch { /* Ignora erro de armazenamento local. */ }
-      await salvo(dia);
-    }
+    else await salvo(dia);
     setBusy(false);
   }
   return (
