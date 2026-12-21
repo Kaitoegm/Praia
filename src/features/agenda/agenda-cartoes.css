@@ -70,6 +70,63 @@
 .agenda-detalhe dd { margin: 0 0 6px; white-space: pre-wrap; }
 .agenda-detalhe select { width: 100%; max-width: 100%; }
 .agenda-detalhe > .botao-ohana { margin-top: 12px; }
+.agenda-icones-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.agenda-icones-grade button {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  color: #275a54;
+  background: #f4f8f5;
+  cursor: pointer;
+}
+.agenda-icones-grade button[aria-pressed="true"] {
+  border-color: #19424b;
+  color: white;
+  background: #19424b;
+}
+.agenda-icones-grade button:focus-visible {
+  outline: 2px solid #93603b;
+  outline-offset: 2px;
+}
+.agenda-detalhe__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.agenda-detalhe__acoes > .botao-ohana {
+  flex: 1 1 auto;
+}
+.agenda-botao-apagar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid #d49a94;
+  border-radius: 10px;
+  color: #8b261d;
+  background: #fdf0ee;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.agenda-botao-apagar:hover:not(:disabled) {
+  background: #f8dcd8;
+}
+.agenda-botao-apagar:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
 
 /*! bounceIn from Animate.css 3.7.2, © 2019 Daniel Eden, MIT. See /licenses/animate-css-3.7.2.txt. */
 @keyframes praia-bounce-in {

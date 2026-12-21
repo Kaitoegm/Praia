@@ -6,7 +6,38 @@ import {
   type FormEvent,
 } from "react";
 import { Temporal } from "@js-temporal/polyfill";
-import { CalendarDays, Camera, ChevronRight, Clock3, Palmtree, Trophy, Utensils, Waves, X } from "lucide-react";
+import {
+  BedDouble,
+  CalendarDays,
+  Camera,
+  Car,
+  ChevronRight,
+  Clock3,
+  Coffee,
+  Compass,
+  CupSoda,
+  Flame,
+  Gamepad2,
+  IceCreamCone,
+  MapPin,
+  Moon,
+  Music,
+  Palmtree,
+  PartyPopper,
+  Plane,
+  Ship,
+  ShoppingBag,
+  Sparkles,
+  Sun,
+  Sunset,
+  Trash2,
+  Trophy,
+  Users,
+  Utensils,
+  Waves,
+  Wine,
+  X,
+} from "lucide-react";
 import { CarregamentoOhana } from "../acesso/CarregamentoOhana";
 import { db, type Viagem } from "../acesso/client";
 import "./agenda-cartoes.css";
@@ -40,23 +71,57 @@ const icones = [
   { nome: "Esporte", Icone: Trophy },
   { nome: "Foto", Icone: Camera },
   { nome: "Água", Icone: Waves },
+  { nome: "Sol", Icone: Sun },
+  { nome: "Pôr do sol", Icone: Sunset },
+  { nome: "Música", Icone: Music },
+  { nome: "Bebida", Icone: Wine },
+  { nome: "Refrigerante", Icone: CupSoda },
+  { nome: "Café", Icone: Coffee },
+  { nome: "Sorvete", Icone: IceCreamCone },
+  { nome: "Churrasco", Icone: Flame },
+  { nome: "Passeio", Icone: Compass },
+  { nome: "Carro", Icone: Car },
+  { nome: "Barco", Icone: Ship },
+  { nome: "Voo", Icone: Plane },
+  { nome: "Compras", Icone: ShoppingBag },
+  { nome: "Festa", Icone: PartyPopper },
+  { nome: "Jogos", Icone: Gamepad2 },
+  { nome: "Descanso", Icone: BedDouble },
+  { nome: "Local", Icone: MapPin },
+  { nome: "Noite", Icone: Moon },
+  { nome: "Destaque", Icone: Sparkles },
+  { nome: "Grupo", Icone: Users },
 ];
 
-function AtividadeDetalhe({ atividade, fuso, icone, escolherIcone, fechar, editar }: {
+function AtividadeDetalhe({ atividade, fuso, icone, escolherIcone, fechar, editar, apagar }: {
   atividade: Atividade;
   fuso: string;
   icone: number;
   escolherIcone?: (valor: number) => void;
   fechar: () => void;
   editar?: () => void;
+  apagar?: () => Promise<string | undefined>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [apagando, setApagando] = useState(false);
+  const [aviso, setAviso] = useState("");
   useEffect(() => {
     const painel = dialog.current;
     painel?.showModal();
     return () => painel?.close();
   }, []);
   const Icone = icones[icone].Icone;
+
+  async function confirmarExclusao() {
+    if (!apagar) return;
+    setAviso("");
+    setApagando(true);
+    const erro = await apagar();
+    if (erro) {
+      setAviso(erro);
+      setApagando(false);
+    }
+  }
 
   return (
     <dialog className="agenda-detalhe" ref={dialog} aria-labelledby="titulo-atividade"
@@ -73,12 +138,41 @@ function AtividadeDetalhe({ atividade, fuso, icone, escolherIcone, fechar, edita
         {atividade.observacao && <><dt>Observação</dt><dd>{atividade.observacao}</dd></>}
       </dl>
       {atividade.cancelada && <p>Atividade cancelada.</p>}
-      {escolherIcone && <label>Ícone neste aparelho
-        <select value={icone} onChange={e => escolherIcone(Number(e.target.value))}>
-          {icones.map(({ nome }, i) => <option key={nome} value={i}>{nome}</option>)}
-        </select>
-      </label>}
-      {editar && <button className="botao-ohana" type="button" onClick={editar}>Editar</button>}
+      {escolherIcone && (
+        <div>
+          <label>Ícone neste aparelho
+            <select value={icone} onChange={e => escolherIcone(Number(e.target.value))}>
+              {icones.map(({ nome }, i) => <option key={nome} value={i}>{nome}</option>)}
+            </select>
+          </label>
+          <div className="agenda-icones-grade" aria-label="Escolher ícone visualmente">
+            {icones.map(({ nome, Icone: OpcaoIcone }, i) => (
+              <button
+                key={nome}
+                type="button"
+                title={nome}
+                aria-label={nome}
+                aria-pressed={icone === i}
+                onClick={() => escolherIcone(i)}
+              >
+                <OpcaoIcone size={19} aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {aviso && <p role="alert">{aviso}</p>}
+      {(editar || apagar) && (
+        <div className="agenda-detalhe__acoes">
+          {editar && <button className="botao-ohana" type="button" disabled={apagando} onClick={editar}>Editar</button>}
+          {apagar && (
+            <button className="agenda-botao-apagar" type="button" disabled={apagando} onClick={confirmarExclusao}>
+              <Trash2 size={17} aria-hidden="true" />
+              {apagando ? "Apagando…" : "Apagar atividade"}
+            </button>
+          )}
+        </div>
+      )}
     </dialog>
   );
 }
@@ -118,6 +212,27 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
     setPreferencias(atuais => ({ ...atuais, [id]: valor }));
     try { localStorage.setItem(chaveIcone(id), String(valor)); }
     catch { /* A escolha continua disponível durante a sessão. */ }
+  }
+  async function apagarAtividade(id: string): Promise<string | undefined> {
+    if (!window.confirm("Apagar esta atividade permanentemente? Ela não aparecerá mais na agenda."))
+      return;
+    const r = await db
+      .from("atividades")
+      .delete()
+      .eq("id", id)
+      .select("id")
+      .single();
+    if (r.error) return "Não foi possível apagar. Tente novamente.";
+    setPreferencias(atuais => {
+      const proximas = { ...atuais };
+      delete proximas[id];
+      return proximas;
+    });
+    try { localStorage.removeItem(chaveIcone(id)); }
+    catch { /* Ignora erro de armazenamento local. */ }
+    setDetalheId(undefined);
+    setEditor(null);
+    await reload();
   }
   const request = useRef(0);
   const reload = useCallback(async () => {
@@ -265,7 +380,7 @@ export function Agenda({ viagem, admin, aberturaInicial }: {
             fechar={() => setDetalheId(undefined)} editar={admin && !detalhe.cancelada ? () => {
               setDetalheId(undefined);
               setEditor(detalhe);
-            } : undefined} />}
+            } : undefined} apagar={admin ? () => apagarAtividade(detalhe.id) : undefined} />}
           {admin && (
             <button className="botao-ohana" onClick={() => setEditor("nova")}>
               Adicionar atividade
@@ -361,6 +476,24 @@ function Formulario({
     else await salvo(dia);
     setBusy(false);
   }
+  async function apagar() {
+    if (!window.confirm("Apagar esta atividade permanentemente? Ela não aparecerá mais na agenda."))
+      return;
+    setBusy(true);
+    const r = await db
+      .from("atividades")
+      .delete()
+      .eq("id", id)
+      .select("id")
+      .single();
+    if (r.error) setAviso("Não foi possível apagar. Tente novamente.");
+    else {
+      try { localStorage.removeItem("praia-icone-atividade-" + id); }
+      catch { /* Ignora erro de armazenamento local. */ }
+      await salvo(dia);
+    }
+    setBusy(false);
+  }
   return (
     <section>
       <h2>{a ? "Editar atividade" : "Adicionar atividade"}</h2>
@@ -403,9 +536,15 @@ function Formulario({
           Voltar à agenda
         </button>
         {a && (
-          <button disabled={busy} type="button" onClick={cancelar}>
-            Cancelar atividade
-          </button>
+          <>
+            <button disabled={busy} type="button" onClick={cancelar}>
+              Cancelar atividade
+            </button>
+            <button className="agenda-botao-apagar" disabled={busy} type="button" onClick={apagar}>
+              <Trash2 size={17} aria-hidden="true" />
+              Apagar atividade
+            </button>
+          </>
         )}
       </form>
     </section>
